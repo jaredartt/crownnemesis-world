@@ -84,3 +84,7 @@ Don't ask Jared to check things you can check yourself.
 ## Open design questions Jared still has to decide (see `notes`)
 Rename Teneo or Vaneo (names too alike), the crowns' cost/counter, and the timeline gap (Teneo says 2 years of oppression
 but Miah just died). Offer help structuring the lore: his is thin, so propose structure, don't dump content.
+
+## Privacy: Jared does not care (Dec 2026)
+The site is only for Jared and he does not mind if anyone sees it. Everything is shown: set `is_public = true` on every new note
+(decisions, spoilers, to-dos, meta). No need to hide spoilers such as Roy's role. Also keep replies SHORT (about half a phone screen, no long bullet lists).
