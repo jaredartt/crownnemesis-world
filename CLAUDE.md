@@ -47,7 +47,7 @@ Read `notes` where `category='meta'` too (how Jared likes to work). Then answer 
 
 ## Design (Jared's brief; keep it when editing the site)
 White background, very minimalist and modern, lots of space and margin, small tasteful animations (CSS only, they
-must respect `prefers-reduced-motion`), colour palette: soft warm black (`--ink`) + white + warm greys, **orange** (`--orange`) as the secondary colour, **purple** (`--violet`) only for tiny accents (focus ring, nav dot, switch). No other hues.
+must respect `prefers-reduced-motion`), colour palette: soft warm black (`--ink`) + white + warm greys, **blue** (`--accent`, #3b8cff) as the secondary colour (was orange; blue "for now"), **purple** (`--violet`) only for tiny accents (focus ring, nav dot, switch). No other hues.
 Fonts, self-hosted in `fonts/`: **Cinzel (600, classical Greek-inscription feel) for titles and subtitles, Quicksand Regular (400) for everything else**.
 No bold anywhere else. Do not add credits, "made by" lines or developer notes to the site. Tokens are at the top of `style.css`.
 Characters open in a sheet at `#section/slug` (shareable links).

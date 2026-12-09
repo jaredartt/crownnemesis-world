@@ -117,7 +117,7 @@ async function checkAdmin() {
 const KIND_TONE = {
   god: ["var(--ink)", "#fff"],
   mortal: ["var(--soft)", "var(--ink)"],
-  divine_helper: ["var(--orange-soft)", "var(--orange-ink)"],
+  divine_helper: ["var(--accent-soft)", "var(--accent-ink)"],
   wanderer: ["var(--line)", "var(--ink)"],
   other: ["var(--soft)", "var(--ink)"],
 };
@@ -197,7 +197,7 @@ function characters() {
 }
 
 function gods() {
-  const palette = [["var(--ink)", "#fff"], ["var(--orange)", "var(--ink)"], ["var(--soft)", "var(--ink)"], ["var(--orange-soft)", "var(--orange-ink)"], ["var(--line)", "var(--ink)"]];
+  const palette = [["var(--ink)", "#fff"], ["var(--accent)", "var(--ink)"], ["var(--soft)", "var(--ink)"], ["var(--accent-soft)", "var(--accent-ink)"], ["var(--line)", "var(--ink)"]];
   const cards = D.gods.map((g, i) => {
     const c = D.char[g.character_id];
     const [bg, fg] = palette[i % palette.length];
