@@ -19,7 +19,7 @@ const label = (s) => esc(String(s || "").replace(/_/g, " "));
 
 async function get(table, query = "select=*") {
   const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, {
-    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    headers: { apikey: SUPABASE_KEY }, // publishable keys go in apikey only
   });
   if (!r.ok) throw new Error(`${table}: ${r.status}`);
   return r.json();
