@@ -107,18 +107,6 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;background:var(--soft);color:var(--muted);font-size:14px}
 .pill::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pink);animation:pulse 2.2s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.6);opacity:.5}}
-.orbs{position:absolute;inset:0 0 auto 0;height:300px;z-index:-1;pointer-events:none;filter:blur(6px)}
-.orbs i{position:absolute;border-radius:50%;opacity:.92;animation:float 14s ease-in-out infinite}
-.orbs i:nth-child(1){width:150px;height:150px;right:-34px;top:-6px;background:var(--yellow)}
-.orbs i:nth-child(2){width:74px;height:74px;right:-12px;top:150px;background:var(--pink);animation-delay:-5s;animation-duration:17s}
-.orbs i:nth-child(3){width:48px;height:48px;right:118px;top:30px;background:var(--mint);animation-delay:-9s;animation-duration:12s}
-@media (min-width:900px){
-  .orbs{height:560px;inset:-30px -4vw auto auto;width:min(520px,46vw)}
-  .orbs i:nth-child(1){width:240px;height:240px;right:40px;top:30px}
-  .orbs i:nth-child(2){width:170px;height:170px;right:210px;top:220px}
-  .orbs i:nth-child(3){width:120px;height:120px;right:10px;top:310px}
-}
-@keyframes float{50%{transform:translate(-18px,16px) scale(1.07)}}
 .section-title{font-size:clamp(1.3rem,3.6vw,1.9rem);margin:clamp(48px,8vw,96px) 0 28px}
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
 @media (min-width:760px){.tiles{grid-template-columns:repeat(4,1fr);gap:18px}}

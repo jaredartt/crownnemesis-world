@@ -99,7 +99,6 @@ function home() {
   const mysteries = publicNotes("mystery").slice(0, 3);
   return `<div class="wrap view-in">
     <section class="hero">
-      <div class="orbs" aria-hidden="true"><i></i><i></i><i></i></div>
       <span class="pill">Spoilers ahead</span>
       <h1><span>Crown</span><span>Nemesis</span></h1>
       ${D.set.tagline ? `<p class="tagline">${esc(D.set.tagline)}</p>` : ""}
