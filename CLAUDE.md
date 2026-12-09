@@ -1,0 +1,51 @@
+# Crown Nemesis World Bible: instructions for Claude
+
+This repo is the public website of **Jared**'s webcomic *Crown Nemesis* (Instagram: JAREDARTT).
+Jared works **only from his phone, mostly by voice dictation**. He never touches GitHub or Supabase:
+Claude does all of that. Fix typos quietly. He is a native Spanish speaker: **reply in the language he writes in.**
+
+## First thing in every chat: read the database (it is the project's memory)
+Supabase project `nzqkcnatjucamtpkrjml` ("crownnemesis", eu-central-1). Do not touch his other projects
+(`muna`, PokeQuest) or his old game repo `jaredartt/crownnemesis` / `crownnemesis.com`.
+Run with the Supabase `execute_sql` tool, at least:
+```sql
+select category, title, status, body from notes order by category, id;   -- decisions, mysteries, to-dos, meta
+select slug, name, kind, role, status from characters order by sort_order;
+```
+Read `notes` where `category='meta'` too (how Jared likes to work). Then answer from what is there.
+
+## Where things live
+- **Content = Supabase tables** (public read-only via RLS; only Claude writes, using the Supabase tools):
+  `characters`, `gods`, `crowns`, `relationships` (directional from_id → to_id), `locations` (parent_id tree),
+  `chapters` (season+number), `chapter_characters`, `timeline_events` (+`timeline_event_characters`),
+  `images`, `notes` (category: decision|rule|mystery|todo|idea|season_plan|meta; status: open|resolved|dropped).
+  Use `apply_migration` for schema changes (keep RLS on, SELECT-only policy for anon, no write policies).
+- **Site = this repo**, static files (`index.html`, `style.css`, `app.js`), served by GitHub Pages from `main` (root):
+  https://jaredartt.github.io/crownnemesis-world/ . Pushing to `main` redeploys in about a minute.
+  Commit and push straight to `main`. No PR needed (personal site). The site only needs a code change when the
+  *design or structure* changes; adding lore is database-only.
+- The key in `app.js` is the Supabase **publishable** key: public by design. Never put a secret/service key in this repo.
+
+## When Jared tells you lore
+Write it to the database right away (insert/update), tell him in one or two lines what you saved, and
+record decisions/open questions in `notes`. Don't invent facts he hasn't given; mark ideas as ideas
+(`status='open'`, "working idea"). Check the new entry exists with a `select` after writing.
+
+## Images (he attaches them from his phone)
+Attached images appear on disk (the chat tells the path, usually `/tmp/.../images/N.jpg`).
+1. `python3 scripts/add_image.py <source> characters/<slug>` (folders: `characters`, `places`, `chapters`, `gallery`;
+   it fixes rotation, keeps transparency, shrinks and converts to WebP, and prints the path).
+2. Store the printed relative path in the database, e.g.
+   `update characters set portrait_url='img/characters/nemesis.webp' where slug='nemesis';`
+   (extra art: `insert into images (url, kind, character_id, caption) ...`).
+3. Commit the new file(s) under `img/` and push to `main`.
+4. Confirm it shows (see below) and tell Jared.
+
+## Verifying the live site
+Use the environment **crownnemesis-world** (allows `jaredartt.github.io` and the Supabase host). Test with Playwright:
+load the live URL at a phone viewport, check the cards/tabs, console errors and failed requests, and look at a screenshot.
+Don't ask Jared to check things you can check yourself.
+
+## Open design questions Jared still has to decide (see `notes`)
+Rename Teneo or Vaneo (names too alike), the crowns' cost/counter, and the timeline gap (Teneo says 2 years of oppression
+but Miah just died). Offer help structuring the lore: his is thin, so propose structure, don't dump content.

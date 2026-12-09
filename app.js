@@ -14,7 +14,9 @@ const TABS = [
 
 const $ = (s) => document.querySelector(s);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const safeUrl = (u) => (/^https?:\/\//i.test(u || "") ? esc(u) : "");
+// Accepts full http(s) links, or repo-relative image paths like "img/characters/nemesis.webp"
+// (relative paths keep working if the site later moves to another domain).
+const safeUrl = (u) => (/^https?:\/\//i.test(u || "") || /^img\/[a-z0-9_\-\/.]+$/i.test(u || "") ? esc(u) : "");
 const label = (s) => esc(String(s || "").replace(/_/g, " "));
 
 async function get(table, query = "select=*") {
