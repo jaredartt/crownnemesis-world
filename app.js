@@ -12,6 +12,7 @@ const SECTIONS = [
   ["places", "Places", "map-pin", "locations"],
   ["timeline", "Timeline", "timeline", "timeline_events"],
   ["chapters", "Chapters", "books", "chapters"],
+  ["drafts", "Drafts", "git-fork", "story_versions"],
   ["gallery", "Gallery", "photo", "images"],
   ["lore", "Lore", "bookmarks", "notes"],
 ];
@@ -84,7 +85,7 @@ let cur = null;
 const ui = { filter: "all", q: "" };
 
 async function load() {
-  const [characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc, settings] = await Promise.all([
+  const [characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc, settings, versions, fragments] = await Promise.all([
     get("characters", "select=*&order=sort_order,name"),
     get("locations", "select=*&order=name"),
     get("gods", "select=*&order=name"),
@@ -96,8 +97,10 @@ async function load() {
     get("images", "select=*&order=sort_order,id"),
     get("chapter_characters", "select=*"),
     get("site_settings", "select=*").catch(() => []),
+    get("story_versions", "select=*&order=sort_order,id").catch(() => []),
+    get("fragments", "select=*&order=sort_order,id").catch(() => []),
   ]);
-  Object.assign(D, { characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc });
+  Object.assign(D, { characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc, versions, fragments });
   D.set = Object.fromEntries(settings.map((s) => [s.key, s.value]));
   D.char = Object.fromEntries(characters.map((c) => [c.id, c]));
   D.slug = Object.fromEntries(characters.map((c) => [c.slug, c]));
@@ -150,6 +153,7 @@ function home() {
     places: plural(D.locations.length, "place", "places"),
     timeline: plural(D.events.length, "event", "events"),
     chapters: plural(D.chapters.length, "chapter", "chapters"),
+    drafts: plural(D.versions.length, "version", "versions"),
     gallery: plural(D.images.length, "image", "images"),
     lore: plural(D.notes.length, "note", "notes"),
   };
@@ -254,6 +258,30 @@ function chapters() {
   }).join("")}</div>`).join("")}</div>`;
 }
 
+const VSTATUS = { current: "Used in the bible", draft: "Latest draft", earlier: "Earlier concept", idea: "Idea" };
+const KIND_ICON = { scene: "message-circle", idea: "bulb", world: "world", outline: "list-numbers" };
+function proseHtml(text) {
+  return String(text || "").split(/\n{2,}/).map((p) => {
+    const m = p.match(/^([^—\n]{1,26}) — ([\s\S]+)$/);
+    return m ? `<p class="line"><span class="who">${esc(m[1])}</span>${esc(m[2])}</p>` : `<p>${esc(p)}</p>`;
+  }).join("");
+}
+function fragHtml(f) {
+  const d = f.source_date ? new Date(f.source_date + "T00:00:00").toLocaleDateString("en", { month: "short", year: "numeric" }) : "";
+  return `<details class="frag"><summary>${ic(KIND_ICON[f.kind] || "bulb", "outline", "k")}<span class="ft">${esc(f.title)}</span>${f.take ? `<span class="tag">${esc(f.take)}</span>` : ""}${d ? `<span class="fd">${d}</span>` : ""}${ic("chevron-down", "outline", "chev")}</summary><div class="fbody">${isAdmin ? `<button class="btn small" type="button" data-edit="fragments:${f.id}">${ic("pencil")} Edit</button>` : ""}${proseHtml(f.body)}</div></details>`;
+}
+function drafts() {
+  const frs = (vid) => D.fragments.filter((f) => f.version_id === vid);
+  const loose = D.fragments.filter((f) => !f.version_id);
+  const actions = isAdmin ? `<div class="head-actions">${newBtn("story_versions", "New version")}<button class="btn" type="button" data-new="fragments">${ic("plus")} New fragment</button></div>` : "";
+  const head = pageHead("Drafts", `${plural(D.versions.length, "version", "versions")} · ${plural(D.fragments.length, "fragment", "fragments")}`, actions);
+  const lede = `<p class="lede">Different takes on the story. They don't coexist: in the end one of them becomes canon. Nothing here is lore yet.</p>`;
+  let i = 0;
+  const vs = D.versions.map((v) => `<section class="version" style="--i:${i++}">${editBtn("story_versions", v.id)}<span class="tag vs-${esc(v.status)}">${VSTATUS[v.status] || label(v.status)}</span><h2>${esc(v.name)}</h2>${v.summary ? `<p class="vsum">${esc(v.summary)}</p>` : ""}<div class="frags">${frs(v.id).map(fragHtml).join("") || `<p class="none">${v.status === "current" ? "This version lives in the Characters, Gods, Crowns, Places and Timeline pages." : "No scenes written down for this version yet."}</p>`}</div></section>`).join("");
+  const lo = loose.length ? `<section class="version loose" style="--i:${i++}"><span class="tag">Not tied to a version</span><h2>Loose ideas</h2><div class="frags">${loose.map(fragHtml).join("")}</div></section>` : "";
+  return `<div class="wrap view-in">${head}${lede}${vs}${lo}${!vs && !lo ? emptyBox("No drafts yet.", "story_versions", "New version") : ""}</div>`;
+}
+
 function gallery() {
   const head = pageHead("Gallery", plural(D.images.length, "image", "images"), newBtn("images", "Add image"));
   const items = D.images.filter((i) => safeUrl(i.url));
@@ -276,7 +304,7 @@ function lore() {
   return `<div class="wrap view-in">${pageHead("Lore", plural(D.notes.length, "note", "notes"), newBtn("notes", "New note"))}${html || emptyBox("No notes yet.", "notes", "New note")}</div>`;
 }
 
-const PAGES = { home, characters, gods, crowns, places, timeline, chapters, gallery, lore };
+const PAGES = { home, characters, gods, crowns, places, timeline, chapters, drafts, gallery, lore };
 
 /* ===================== Character sheet ===================== */
 function sheetHtml(c) {
@@ -352,6 +380,10 @@ const SCHEMA = {
     F("title", "text", "Title", { req: 1 }), F("era", "text", "Era"), F("when_label", "text", "When"), F("sort_order", "number", "Order", { req: 1, step: "any" }), F("description", "area", "Description"), F("location_id", "ref", "Where", { ref: "locations" }), F("chapter_id", "ref", "Chapter", { ref: "chapters" })] },
   notes: { one: "note", defaults: { category: "idea", status: "open", is_public: false }, fields: [
     F("title", "text", "Title", { req: 1 }), F("category", "select", "Type", { opts: OPT.ncat, req: 1 }), F("body", "area", "Note"), F("status", "select", "Status", { opts: OPT.nstatus, req: 1 }), F("is_public", "bool", "Show on the site")] },
+  story_versions: { one: "version", defaults: { status: "draft", sort_order: 100 }, fields: [
+    F("name", "text", "Name", { req: 1 }), F("status", "select", "Status", { opts: ["current", "draft", "earlier", "idea"], req: 1 }), F("summary", "area", "What it is"), F("sort_order", "number", "Order", { req: 1 })] },
+  fragments: { one: "fragment", defaults: { kind: "scene", sort_order: 100 }, fields: [
+    F("title", "text", "Title", { req: 1 }), F("version_id", "ref", "Version", { ref: "story_versions" }), F("kind", "select", "Kind", { opts: ["scene", "idea", "world", "outline"], req: 1 }), F("take", "text", "Take (latest, older, idea...)"), F("body", "area", "Text", { rows: 14 }), F("source_date", "text", "Date written (YYYY-MM-DD)"), F("sort_order", "number", "Order", { req: 1 })] },
   images: { one: "image", defaults: { kind: "art", sort_order: 100 }, fields: [
     F("url", "image", "Image", { folder: "gallery", req: 1 }), F("title", "text", "Title"), F("caption", "area", "Caption"), F("character_id", "ref", "Character", { ref: "characters" }), F("sort_order", "number", "Order", { req: 1 })] },
   relationships: { one: "relationship", defaults: {}, fields: [
@@ -360,8 +392,9 @@ const SCHEMA = {
 const REF_LABEL = {
   characters: (r) => r.name, locations: (r) => r.name, gods: (r) => r.name,
   chapters: (r) => `S${r.season} · ${r.number}. ${r.title}`,
+  story_versions: (r) => r.name,
 };
-const refRows = (t) => ({ characters: D.characters, locations: D.locations, gods: D.gods, chapters: D.chapters }[t] || []);
+const refRows = (t) => ({ characters: D.characters, locations: D.locations, gods: D.gods, chapters: D.chapters, story_versions: D.versions }[t] || []);
 
 const slugify = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item";
 function uniqueSlug(name, rows) {
@@ -379,7 +412,7 @@ function fieldHtml(f, v, defaults) {
   const lab = `<label class="label" for="${id}">${esc(f.l)}</label>`;
   const req = f.req ? " required" : "";
   if (f.t === "text") return `<div class="field">${lab}<input class="input" id="${id}" name="${f.k}" value="${esc(v ?? "")}"${req} autocomplete="off"></div>`;
-  if (f.t === "area") return `<div class="field">${lab}<textarea class="input" id="${id}" name="${f.k}" rows="4">${esc(v ?? "")}</textarea></div>`;
+  if (f.t === "area") return `<div class="field">${lab}<textarea class="input" id="${id}" name="${f.k}" rows="${f.rows || 4}">${esc(v ?? "")}</textarea></div>`;
   if (f.t === "number") return `<div class="field">${lab}<input class="input" id="${id}" name="${f.k}" type="number" inputmode="decimal" step="${f.step || 1}" value="${esc(v ?? "")}"${req}></div>`;
   if (f.t === "select") return `<div class="field">${lab}<select class="input" id="${id}" name="${f.k}"${req}>${f.opts.map((o) => `<option value="${esc(o)}" ${o === v ? "selected" : ""}>${label(o)}</option>`).join("")}</select></div>`;
   if (f.t === "ref") {
@@ -536,7 +569,7 @@ function buildNav() {
   $("#drawer-links").innerHTML = SECTIONS.map(([k, n, icon], i) => `<a href="#${k}" data-nav="${k}" style="--i:${i}">${ic(icon)}${n}<small>${navCount(k)}</small></a>`).join("");
 }
 function navCount(k) {
-  return { characters: D.characters, gods: D.gods, crowns: D.crowns, places: D.locations, timeline: D.events, chapters: D.chapters, gallery: D.images, lore: D.notes }[k]?.length ?? "";
+  return { characters: D.characters, gods: D.gods, crowns: D.crowns, places: D.locations, timeline: D.events, chapters: D.chapters, drafts: D.versions, gallery: D.images, lore: D.notes }[k]?.length ?? "";
 }
 function markNav() {
   document.querySelectorAll("[data-nav]").forEach((a) => (a.dataset.nav === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
@@ -608,7 +641,7 @@ document.addEventListener("click", async (e) => {
   if (ee) {
     const [table, id] = ee.dataset.edit.split(":");
     if (table === "site") return openPremiseEditor();
-    const row = { characters: D.characters, locations: D.locations, gods: D.gods, crowns: D.crowns, relationships: D.relationships, chapters: D.chapters, timeline_events: D.events, notes: D.notes, images: D.images }[table].find((r) => String(r.id) === id);
+    const row = { characters: D.characters, locations: D.locations, gods: D.gods, crowns: D.crowns, relationships: D.relationships, chapters: D.chapters, timeline_events: D.events, notes: D.notes, images: D.images, story_versions: D.versions, fragments: D.fragments }[table].find((r) => String(r.id) === id);
     if (row) openEditor(table, row);
     return;
   }

@@ -34,6 +34,9 @@ Read `notes` where `category='meta'` too (how Jared likes to work). Then answer 
 - **Gallery page** (`#gallery`) shows every row of `images` (art from the old Notion "Chronemesis" game page was imported
   there: unit art + character art, titled by name; King Stelaris' art is the portrait of `stellaris`). Jared can add/edit/delete
   images from the site (upload goes to Storage). Optional `character_id` links an image to a character sheet.
+- **Drafts page** (`#drafts`): tables `story_versions` (status current|draft|earlier|idea) and `fragments` (version_id, kind scene|idea|world|outline,
+  take, body, source_date). Holds alternate takes and loose ideas imported from Jared's Notion ("Crown Nemesis > Chapters"). These are NOT lore;
+  only one version will become canon. Dialogue lines written as `Name — text` render with the speaker highlighted. Editable from the site.
 - **Icons: only the Tabler set in `icons/outline` and `icons/filled`** (MIT, full set). Never draw custom icons or SVGs;
   use `ic('name')` / `ic('name','filled')` in `app.js`, rendered as CSS masks (`.ti`).
 - **Site = this repo**, static files (`index.html`, `style.css`, `app.js`), served by GitHub Pages from `main` (root):
