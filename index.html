@@ -2,31 +2,53 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Crown Nemesis · World Bible</title>
-<meta name="description" content="The story bible of the webcomic Crown Nemesis: characters, gods, crowns, places, timeline and chapters.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Crown Nemesis</title>
+<meta name="description" content="Characters, gods, crowns, places and timeline of the webcomic Crown Nemesis.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Crown Nemesis">
+<meta property="og:description" content="Characters, gods, crowns, places and timeline of the webcomic Crown Nemesis.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236a4cff'/%3E%3Cpath d='M7 22h18l-1.4-9-4.6 4.2L16 10l-3 7.2L8.4 13z' fill='%23ffc93c'/%3E%3Crect x='7' y='23.5' width='18' height='2' rx='1' fill='%23ffc93c'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/unbounded-latin-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/quicksand-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top">
-  <div class="brand">
-    <span class="crown" aria-hidden="true">♛</span>
-    <div>
-      <h1>Crown Nemesis</h1>
-      <p>World Bible &middot; <a href="https://www.instagram.com/jaredartt" target="_blank" rel="noopener">@JAREDARTT</a></p>
-    </div>
-  </div>
-  <nav id="tabs" aria-label="Sections"></nav>
+<a class="skip" href="#view" id="skip">Skip to content</a>
+
+<header class="bar" id="bar">
+  <a class="logo" href="#home" aria-label="Crown Nemesis, home">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5h18l-1.6-10-4.9 4.4L12 5.5l-2.5 7.4-4.9-4.4z"/><rect x="3" y="19.8" width="18" height="2" rx="1"/></svg>
+    <span>Crown Nemesis</span>
+  </a>
+  <nav class="links" id="links" aria-label="Sections"></nav>
+  <button class="menu-btn" id="menu" type="button" aria-expanded="false" aria-controls="drawer">
+    <span class="menu-label">Menu</span>
+    <span class="menu-icon" aria-hidden="true"><i></i><i></i></span>
+  </button>
 </header>
 
-<main id="view" aria-live="polite"><p class="loading">Loading the world…</p></main>
+<div class="drawer" id="drawer" inert>
+  <nav id="drawer-links" aria-label="Sections"></nav>
+</div>
 
-<dialog id="modal">
-  <button class="close" id="close" aria-label="Close">×</button>
-  <div id="modal-body"></div>
+<main id="view" tabindex="-1" aria-live="polite" aria-busy="true">
+  <div class="wrap">
+    <div class="skel skel-title"></div>
+    <div class="grid">
+      <div class="skel skel-card"></div><div class="skel skel-card"></div>
+      <div class="skel skel-card"></div><div class="skel skel-card"></div>
+    </div>
+  </div>
+</main>
+
+<dialog id="sheet" aria-labelledby="sheet-title">
+  <button class="close" id="close" type="button" aria-label="Close">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
+  <div id="sheet-body"></div>
 </dialog>
 
-<footer>Spoilers ahead. This bible is public on purpose. Data lives in Supabase and is updated by Claude.</footer>
 <script src="app.js"></script>
 </body>
 </html>

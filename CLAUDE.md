@@ -18,13 +18,25 @@ Read `notes` where `category='meta'` too (how Jared likes to work). Then answer 
 - **Content = Supabase tables** (public read-only via RLS; only Claude writes, using the Supabase tools):
   `characters`, `gods`, `crowns`, `relationships` (directional from_id → to_id), `locations` (parent_id tree),
   `chapters` (season+number), `chapter_characters`, `timeline_events` (+`timeline_event_characters`),
-  `images`, `notes` (category: decision|rule|mystery|todo|idea|season_plan|meta; status: open|resolved|dropped).
+  `images`, `notes` (category: decision|rule|mystery|todo|idea|season_plan|meta; status: open|resolved|dropped),
+  `site_settings` (key/value texts on the home page: `tagline`, `premise`; edit these with `update`, no code needed).
+  **`notes.is_public`** controls what the website may show: RLS only exposes rows with `is_public = true`
+  (rules, mysteries and the season plan). Decisions, to-dos, ideas and `meta` stay private, so keep it that way unless
+  Jared asks to publish a note. Write public-facing text (characters, crowns, places, timeline) as clean story text:
+  no "working idea", "TBD" or "name may change" remarks. Put those in private `notes` instead.
   Use `apply_migration` for schema changes (keep RLS on, SELECT-only policy for anon, no write policies).
 - **Site = this repo**, static files (`index.html`, `style.css`, `app.js`), served by GitHub Pages from `main` (root):
   https://jaredartt.github.io/crownnemesis-world/ . Pushing to `main` redeploys in about a minute.
   Commit and push straight to `main`. No PR needed (personal site). The site only needs a code change when the
   *design or structure* changes; adding lore is database-only.
 - The key in `app.js` is the Supabase **publishable** key: public by design. Never put a secret/service key in this repo.
+
+## Design (Jared's brief; keep it when editing the site)
+White background, very minimalist and modern, lots of space and margin, small tasteful animations (CSS only, they
+must respect `prefers-reduced-motion`), vibrant accent colours (violet, pink, yellow, mint, blue) used sparingly.
+Fonts, self-hosted in `fonts/`: **Unbounded Black (900) for titles only, Quicksand Regular (400) for everything else**.
+No bold anywhere else. Do not add credits, "made by" lines or developer notes to the site. Tokens are at the top of `style.css`.
+Characters open in a sheet at `#section/slug` (shareable links).
 
 ## When Jared tells you lore
 Write it to the database right away (insert/update), tell him in one or two lines what you saved, and
