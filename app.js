@@ -15,6 +15,7 @@ const SECTIONS = [
   ["drafts", "Drafts", "git-fork", "story_versions"],
   ["gallery", "Gallery", "photo", "images"],
   ["lore", "Lore", "bookmarks", "notes"],
+  ["updates", "Updates", "history", "updates"],
 ];
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -156,6 +157,7 @@ function home() {
     drafts: plural(D.versions.length, "version", "versions"),
     gallery: plural(D.images.length, "image", "images"),
     lore: plural(D.notes.length, "note", "notes"),
+    updates: "Every change, newest first",
   };
   const tones = SECTIONS.map(() => ["var(--soft)", "var(--ink)"]);
   const tiles = SECTIONS.map(([k, n, icon], i) => `<a class="tile" href="#${k}" style="--tone:${tones[i][0]};--tone-ink:${tones[i][1]}">${ic("arrow-up-right", "outline", "corner")}${ic(icon, "outline", "big")}<span><h3>${n}</h3><p>${counts[k]}</p></span></a>`).join("");
@@ -304,12 +306,48 @@ function lore() {
   return `<div class="wrap view-in">${pageHead("Lore", plural(D.notes.length, "note", "notes"), newBtn("notes", "New note"))}${html || emptyBox("No notes yet.", "notes", "New note")}</div>`;
 }
 
-const PAGES = { home, characters, gods, crowns, places, timeline, chapters, drafts, gallery, lore };
+const REPO = "jaredartt/crownnemesis-world";
+function updates() {
+  return `<div class="wrap view-in">${pageHead("Updates", "Every change to the site and its content, newest first")}<p class="lede">Changes to the design are saved automatically in GitHub. The content (characters, lore, drafts, images) is saved there as a snapshot every hour. To go back to an earlier point, tell Claude which one.</p><div class="upd" id="upd" aria-live="polite"><div class="skel" style="height:90px"></div></div></div>`;
+}
+async function loadUpdates() {
+  const box = $("#upd");
+  if (!box) return;
+  try {
+    let list = D.updates;
+    if (!list) {
+      const cached = JSON.parse(sessionStorage.getItem("cn_updates") || "null");
+      if (cached && Date.now() - cached.t < 300000) list = cached.list;
+      else {
+        const r = await fetch(`https://api.github.com/repos/${REPO}/commits?per_page=100`);
+        if (!r.ok) throw new Error("GitHub said " + r.status);
+        list = (await r.json()).map((x) => ({ sha: x.sha, date: x.commit.author.date, msg: x.commit.message }));
+        sessionStorage.setItem("cn_updates", JSON.stringify({ t: Date.now(), list }));
+      }
+      D.updates = list;
+    }
+    const day = (d) => new Date(d).toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const hour = (d) => new Date(d).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" });
+    let last = "", i = 0, html = "";
+    for (const u of list) {
+      const lines = u.msg.split("\n").filter((l) => l.trim() && !/^(Co-Authored-By|Claude-Session):/i.test(l));
+      const content = /^Content snapshot/i.test(lines[0] || "");
+      const d = day(u.date);
+      if (d !== last) { html += `<h2 class="upd-day">${d}</h2>`; last = d; }
+      html += `<article class="upd-item" style="--i:${Math.min(i++, 10)}"><div class="upd-top"><span class="tag ${content ? "" : "site"}">${content ? "Content" : "Site"}</span><span class="fd">${hour(u.date)}</span><a class="sha" href="https://github.com/${REPO}/commit/${u.sha}" target="_blank" rel="noopener" aria-label="Open this change on GitHub">${u.sha.slice(0, 7)} ${ic("external-link")}</a></div><h3>${esc(lines[0] || "Update")}</h3>${lines.length > 1 ? `<p>${esc(lines.slice(1).join(" "))}</p>` : ""}</article>`;
+    }
+    box.innerHTML = html || `<p class="none">No updates yet.</p>`;
+  } catch (err) {
+    box.innerHTML = `<p class="none">Couldn't load the update list (${esc(err.message)}). Try again in a minute.</p>`;
+  }
+}
+
+const PAGES = { home, characters, gods, crowns, places, timeline, chapters, drafts, gallery, lore, updates };
 
 /* ===================== Character sheet ===================== */
 function sheetHtml(c) {
   const block = (title, text) => (text ? `<div class="block"><span class="label">${title}</span><p>${esc(text)}</p></div>` : "");
-  const imgs = D.images.filter((i) => i.character_id === c.id && safeUrl(i.url));
+  const imgs = D.images.filter((i) => i.character_id === c.id && safeUrl(i.url) && i.url !== c.portrait_url);
   const first = c.first_chapter_id ? D.chap[c.first_chapter_id] : null;
   const facts = [
     c.home_id && D.loc[c.home_id] ? ["From", D.loc[c.home_id].name] : null,
@@ -566,7 +604,9 @@ function setMenu(openIt) {
 }
 function buildNav() {
   $("#links").innerHTML = SECTIONS.map(([k, n]) => `<a href="#${k}" data-nav="${k}">${n}</a>`).join("");
-  $("#drawer-links").innerHTML = SECTIONS.map(([k, n, icon], i) => `<a href="#${k}" data-nav="${k}" style="--i:${i}">${ic(icon)}${n}<small>${navCount(k)}</small></a>`).join("");
+  const out = isAdmin ? `<button class="out-btn" type="button" data-signout style="--i:${SECTIONS.length}">${ic("logout")} Sign out</button>` : "";
+  $("#drawer-links").innerHTML = SECTIONS.map(([k, n, icon], i) => `<a href="#${k}" data-nav="${k}" style="--i:${i}">${ic(icon)}${n}<small>${navCount(k)}</small></a>`).join("") + out;
+  if (isAdmin) $("#links").insertAdjacentHTML("beforeend", `<button class="out-btn" type="button" data-signout>Sign out</button>`);
 }
 function navCount(k) {
   return { characters: D.characters, gods: D.gods, crowns: D.crowns, places: D.locations, timeline: D.events, chapters: D.chapters, drafts: D.versions, gallery: D.images, lore: D.notes }[k]?.length ?? "";
@@ -575,14 +615,16 @@ function markNav() {
   document.querySelectorAll("[data-nav]").forEach((a) => (a.dataset.nav === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
 }
 function setAcct() {
+  if (D.characters) { buildNav(); markNav(); }
   const b = $("#acct");
-  b.innerHTML = ic(isAdmin ? "lock-open" : "lock");
-  b.classList.toggle("on", isAdmin);
+  b.innerHTML = ic("lock");
+  b.hidden = isAdmin;
   b.setAttribute("aria-label", isAdmin ? "Account (editing on)" : "Sign in");
 }
 function renderSection(animate = true) {
   view.innerHTML = PAGES[cur]();
   view.setAttribute("aria-busy", "false");
+  if (cur === "updates") loadUpdates();
   document.title = cur === "home" ? "Crown Nemesis" : `${SECTIONS.find(([k]) => k === cur)[1]} · Crown Nemesis`;
   markNav();
 }

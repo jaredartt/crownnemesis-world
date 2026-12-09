@@ -1,0 +1,62 @@
+[
+  {
+    "character_id": 2,
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "domain": "peace",
+    "id": 1,
+    "name": "Miah",
+    "notes": null,
+    "powers": null,
+    "realm_id": 1,
+    "symbol": null,
+    "updated_at": "2026-12-09T18:35:52.482779+00:00"
+  },
+  {
+    "character_id": 3,
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "domain": "deceit",
+    "id": 2,
+    "name": "Orbes",
+    "notes": null,
+    "powers": null,
+    "realm_id": 1,
+    "symbol": null,
+    "updated_at": "2026-12-09T18:35:52.482779+00:00"
+  },
+  {
+    "character_id": 4,
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "domain": "order",
+    "id": 3,
+    "name": "Roy",
+    "notes": null,
+    "powers": null,
+    "realm_id": 1,
+    "symbol": null,
+    "updated_at": "2026-12-09T18:35:52.482779+00:00"
+  },
+  {
+    "character_id": 5,
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "domain": "the sun",
+    "id": 4,
+    "name": "Somnier",
+    "notes": null,
+    "powers": null,
+    "realm_id": 1,
+    "symbol": null,
+    "updated_at": "2026-12-09T18:35:52.482779+00:00"
+  },
+  {
+    "character_id": 1,
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "domain": "justice",
+    "id": 5,
+    "name": "Nemesis",
+    "notes": "Stripped of divinity and exiled to Terrestia as a mortal.",
+    "powers": null,
+    "realm_id": null,
+    "symbol": null,
+    "updated_at": "2026-12-09T18:35:52.482779+00:00"
+  }
+]

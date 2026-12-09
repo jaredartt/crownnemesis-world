@@ -1,0 +1,16 @@
+[
+  {
+    "cost_or_counter": null,
+    "country_id": null,
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "given_by_god_id": null,
+    "holder_id": null,
+    "id": 1,
+    "image_url": null,
+    "name": "The Crowns",
+    "notes": "Given by the gods to kings and queens.",
+    "power": "Whoever wears one can command anyone who hears them, but only inside that crown's own country. Taking other kings' crowns extends that power.",
+    "status": "active",
+    "updated_at": "2026-12-09T18:53:16.46264+00:00"
+  }
+]

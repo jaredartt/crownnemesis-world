@@ -1,0 +1,52 @@
+[
+  {
+    "body": "The gods broke their own rule against limiting mortal agency. Someone pushed them.",
+    "category": "mystery",
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "id": 3,
+    "is_public": true,
+    "status": "open",
+    "title": "Who pushed the gods to create the crowns?",
+    "updated_at": "2026-12-09T18:53:16.46264+00:00"
+  },
+  {
+    "body": "Whoever wears a crown can command anyone who hears them, only inside that crown's own country. Taking other kings' crowns extends the power.",
+    "category": "rule",
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "id": 7,
+    "is_public": true,
+    "status": "open",
+    "title": "Crown rule",
+    "updated_at": "2026-12-09T18:53:16.46264+00:00"
+  },
+  {
+    "body": "Mortals who die can become gods, divine helpers or Wanderers (spirits that cannot touch anything). Gods have agency and are not perfect.",
+    "category": "rule",
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "id": 8,
+    "is_public": true,
+    "status": "open",
+    "title": "Afterlife",
+    "updated_at": "2026-12-09T18:53:16.46264+00:00"
+  },
+  {
+    "body": "Only Okara, about 4 main characters, 10-15 episodes, ending with the fight for one crown.",
+    "category": "season_plan",
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "id": 9,
+    "is_public": true,
+    "status": "open",
+    "title": "Season 1 scope",
+    "updated_at": "2026-12-09T18:53:16.46264+00:00"
+  },
+  {
+    "body": "Kingdoms clash, Nemesis forms a team, and a few main characters die for justice, but not most.",
+    "category": "season_plan",
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "id": 10,
+    "is_public": true,
+    "status": "open",
+    "title": "Series ending",
+    "updated_at": "2026-12-09T18:53:16.46264+00:00"
+  }
+]

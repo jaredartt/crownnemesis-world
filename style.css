@@ -383,3 +383,22 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:48px;backgrou
 #viewer img{width:100%;max-height:68dvh;object-fit:contain;background:var(--soft)}
 #viewer figcaption{padding:22px 24px calc(28px + env(safe-area-inset-bottom));display:grid;gap:10px;justify-items:start}
 #viewer figcaption p{color:var(--muted)}
+
+/* ===== Sign out button, Updates ===== */
+.iconbtn[hidden]{display:none}
+.out-btn{display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border-radius:99px;color:var(--muted);transition:color .2s,background .2s}
+.out-btn:hover{color:var(--ink);background:var(--soft)}
+.drawer .out-btn{margin-top:18px;justify-self:start;font-size:16px;animation:rise .6s var(--ease) both;animation-delay:calc(var(--i)*45ms + 80ms)}
+.upd{max-width:760px}
+.upd-day{font-size:clamp(1.05rem,2.6vw,1.3rem);margin:clamp(28px,4vw,44px) 0 14px;color:var(--accent)}
+.upd-day:first-child{margin-top:0}
+.upd-item{margin-bottom:10px;padding:18px 22px;border-radius:22px;background:var(--soft);animation:rise .55s var(--ease) both;animation-delay:calc(var(--i)*40ms)}
+.upd-top{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.upd-top .fd{color:var(--muted);font-size:14px}
+.upd-top .sha{margin-left:auto;display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:14px;text-decoration:none}
+.upd-top .sha:hover{color:var(--accent-ink)}
+.upd-top .sha .ti{width:1em;height:1em}
+.upd-top .tag{text-transform:none;letter-spacing:0}
+.tag.site{background:var(--ink);color:#fff}
+.upd-item h3{font-size:1rem;line-height:1.4;letter-spacing:.02em}
+.upd-item p{margin-top:6px;color:var(--muted);font-size:15px}

@@ -1,0 +1,26 @@
+[
+  {
+    "created_at": "2026-12-09T19:33:55.611379+00:00",
+    "id": 1,
+    "name": "Fallen god in Okara",
+    "sort_order": 10,
+    "status": "current",
+    "summary": "Nemesis, former god of justice, is framed for the murder of Miah and exiled to Terrestia as a mortal who cannot resurrect. He wakes in the forest of Okara and meets Teneo, Sarea and Lord Vaneo. This is the version the rest of the bible (characters, gods, crowns, timeline) is written for."
+  },
+  {
+    "created_at": "2026-12-09T19:33:55.611379+00:00",
+    "id": 2,
+    "name": "Namiria forest: Mako and Lium",
+    "sort_order": 20,
+    "status": "draft",
+    "summary": "Chapter 1 as drafted in Notion. Nemesis wakes in the forest of Namiria and meets the thief Mako. Captain Lium of Namiria's army retreats the moment he sees Nemesis. Three takes of the same scene, newest first."
+  },
+  {
+    "created_at": "2026-12-09T19:33:55.611379+00:00",
+    "id": 3,
+    "name": "The clan against the bearer",
+    "sort_order": 30,
+    "status": "earlier",
+    "summary": "An earlier concept set in Altarya, whose biggest city is Nemerita. A clan of fighters faces a king whose crown commands anyone who hears him. In one scene Dione claims the king's joker is the real bearer. The cast changed between takes: Andras, Dione, Zuleh, Brukus and Lorea became the game cast (Umiro, Keidos, Mako and others)."
+  }
+]

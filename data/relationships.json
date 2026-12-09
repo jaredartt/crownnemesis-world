@@ -1,0 +1,62 @@
+[
+  {
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "description": "Nemesis's only friend among the gods, yet he was the judge who exiled him.",
+    "from_id": 4,
+    "id": 1,
+    "kind": "friend",
+    "since": null,
+    "to_id": 1,
+    "updated_at": "2026-12-09T18:35:52.482779+00:00"
+  },
+  {
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "description": "Trusted Roy as his only friend.",
+    "from_id": 1,
+    "id": 2,
+    "kind": "friend",
+    "since": null,
+    "to_id": 4,
+    "updated_at": "2026-12-09T18:35:52.482779+00:00"
+  },
+  {
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "description": "Led the accusation against Nemesis.",
+    "from_id": 3,
+    "id": 3,
+    "kind": "enemy",
+    "since": null,
+    "to_id": 1,
+    "updated_at": "2026-12-09T18:35:52.482779+00:00"
+  },
+  {
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "description": "Captain of Erinon's guardians.",
+    "from_id": 8,
+    "id": 4,
+    "kind": "serves",
+    "since": null,
+    "to_id": 9,
+    "updated_at": "2026-12-09T18:35:52.482779+00:00"
+  },
+  {
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "description": "Half-remembers him from a past life.",
+    "from_id": 1,
+    "id": 5,
+    "kind": "past-life",
+    "since": null,
+    "to_id": 9,
+    "updated_at": "2026-12-09T18:35:52.482779+00:00"
+  },
+  {
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "description": "Half-remembers her from a past life.",
+    "from_id": 1,
+    "id": 6,
+    "kind": "past-life",
+    "since": null,
+    "to_id": 7,
+    "updated_at": "2026-12-09T18:35:52.482779+00:00"
+  }
+]

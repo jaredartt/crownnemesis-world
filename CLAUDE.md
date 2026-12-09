@@ -37,6 +37,15 @@ Read `notes` where `category='meta'` too (how Jared likes to work). Then answer 
 - **Drafts page** (`#drafts`): tables `story_versions` (status current|draft|earlier|idea) and `fragments` (version_id, kind scene|idea|world|outline,
   take, body, source_date). Holds alternate takes and loose ideas imported from Jared's Notion ("Crown Nemesis > Chapters"). These are NOT lore;
   only one version will become canon. Dialogue lines written as `Name — text` render with the speaker highlighted. Editable from the site.
+- **Updates page** (`#updates`): reads the repo's commit history from the public GitHub API and lists every change by day
+  (tag Site = design/code, Content = hourly snapshot). It is NOT stored in Supabase. Content history works through
+  `scripts/snapshot.sh` + `.github/workflows/snapshot.yml` (hourly): they export the public tables to `data/*.json` and commit
+  only when something changed ("Content snapshot ..."). Private notes (decisions, to-dos, ideas, meta) are not exported
+  because the public key cannot read them. After big content changes, run `./scripts/snapshot.sh` and commit `data/` yourself.
+  To restore an older version: read `data/<table>.json` at that commit (`git show <sha>:data/characters.json`) and write the rows back
+  with SQL (ask Jared which version). When signed in, the header lock is hidden and "Sign out" lives in the menu.
+- **Instagram**: instagram.com is not reachable from the sandbox and needs login. Jared must attach photos in chat
+  (or upload from the site); process with `scripts/add_image.py`.
 - **Icons: only the Tabler set in `icons/outline` and `icons/filled`** (MIT, full set). Never draw custom icons or SVGs;
   use `ic('name')` / `ic('name','filled')` in `app.js`, rendered as CSS masks (`.ti`).
 - **Site = this repo**, static files (`index.html`, `style.css`, `app.js`), served by GitHub Pages from `main` (root):

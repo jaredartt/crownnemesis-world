@@ -1,0 +1,21 @@
+name: Content snapshot
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/snapshot.sh
+      - name: Commit if something changed
+        run: |
+          git config user.name "Content snapshot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data
+          if git diff --cached --quiet; then echo "No content changes"; exit 0; fi
+          git commit -m "Content snapshot $(date -u +'%Y-%m-%d %H:%M') UTC" -m "$(git diff --cached --stat | tail -n +1 | sed 's/^ *//')"
+          git push
