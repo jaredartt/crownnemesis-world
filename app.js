@@ -12,6 +12,7 @@ const SECTIONS = [
   ["places", "Places", "map-pin", "locations"],
   ["timeline", "Timeline", "timeline", "timeline_events"],
   ["chapters", "Chapters", "books", "chapters"],
+  ["gallery", "Gallery", "photo", "images"],
   ["lore", "Lore", "bookmarks", "notes"],
 ];
 
@@ -149,6 +150,7 @@ function home() {
     places: plural(D.locations.length, "place", "places"),
     timeline: plural(D.events.length, "event", "events"),
     chapters: plural(D.chapters.length, "chapter", "chapters"),
+    gallery: plural(D.images.length, "image", "images"),
     lore: plural(D.notes.length, "note", "notes"),
   };
   const tones = SECTIONS.map(() => ["var(--soft)", "var(--ink)"]);
@@ -252,6 +254,17 @@ function chapters() {
   }).join("")}</div>`).join("")}</div>`;
 }
 
+function gallery() {
+  const head = pageHead("Gallery", plural(D.images.length, "image", "images"), newBtn("images", "Add image"));
+  const items = D.images.filter((i) => safeUrl(i.url));
+  if (!items.length) return `<div class="wrap view-in">${head}${emptyBox("No images yet.", "images", "Add image")}</div>`;
+  return `<div class="wrap view-in">${head}<div class="masonry">${items.map((im, i) => {
+    const who = im.character_id ? D.char[im.character_id] : null;
+    const title = im.title || who?.name || "";
+    return `<figure class="shot" style="--i:${Math.min(i, 14)}">${editBtn("images", im.id)}<button type="button" class="shot-btn" data-view="${im.id}" aria-label="Open ${esc(title || "image")}"><img src="${safeUrl(im.url)}" alt="${esc(title)}" loading="lazy"></button>${title ? `<figcaption>${esc(title)}</figcaption>` : ""}</figure>`;
+  }).join("")}</div></div>`;
+}
+
 const NOTE_GROUPS = [["rule", "Rules of the world"], ["mystery", "Mysteries"], ["decision", "Decisions"], ["todo", "To do"], ["idea", "Ideas"], ["season_plan", "Season plan"], ["meta", "Working notes"]];
 function lore() {
   let i = 0;
@@ -263,7 +276,7 @@ function lore() {
   return `<div class="wrap view-in">${pageHead("Lore", plural(D.notes.length, "note", "notes"), newBtn("notes", "New note"))}${html || emptyBox("No notes yet.", "notes", "New note")}</div>`;
 }
 
-const PAGES = { home, characters, gods, crowns, places, timeline, chapters, lore };
+const PAGES = { home, characters, gods, crowns, places, timeline, chapters, gallery, lore };
 
 /* ===================== Character sheet ===================== */
 function sheetHtml(c) {
@@ -339,6 +352,8 @@ const SCHEMA = {
     F("title", "text", "Title", { req: 1 }), F("era", "text", "Era"), F("when_label", "text", "When"), F("sort_order", "number", "Order", { req: 1, step: "any" }), F("description", "area", "Description"), F("location_id", "ref", "Where", { ref: "locations" }), F("chapter_id", "ref", "Chapter", { ref: "chapters" })] },
   notes: { one: "note", defaults: { category: "idea", status: "open", is_public: false }, fields: [
     F("title", "text", "Title", { req: 1 }), F("category", "select", "Type", { opts: OPT.ncat, req: 1 }), F("body", "area", "Note"), F("status", "select", "Status", { opts: OPT.nstatus, req: 1 }), F("is_public", "bool", "Show on the site")] },
+  images: { one: "image", defaults: { kind: "art", sort_order: 100 }, fields: [
+    F("url", "image", "Image", { folder: "gallery", req: 1 }), F("title", "text", "Title"), F("caption", "area", "Caption"), F("character_id", "ref", "Character", { ref: "characters" }), F("sort_order", "number", "Order", { req: 1 })] },
   relationships: { one: "relationship", defaults: {}, fields: [
     F("from_id", "ref", "From", { ref: "characters", req: 1 }), F("to_id", "ref", "To", { ref: "characters", req: 1 }), F("kind", "text", "Kind (friend, enemy, mentor...)", { req: 1 }), F("description", "area", "What is between them"), F("since", "text", "Since")] },
 };
@@ -492,6 +507,7 @@ async function saveEditor(form) {
   if (cfg.slug && !row) vals.slug = uniqueSlug(vals.name, table === "characters" ? D.characters : D.locations);
   const saved = row ? await db.update(table, row.id, vals) : await db.insert(table, vals);
   if (row && row.portrait_url && vals.portrait_url !== row.portrait_url) deleteStored(row.portrait_url);
+  if (row && table === "images" && row.url !== vals.url) deleteStored(row.url);
   if (table === "chapters") {
     const want = new Set([...form.querySelectorAll('input[name="cast"]:checked')].map((i) => Number(i.value)));
     const have = new Set(D.cc.filter((x) => x.chapter_id === saved.id).map((x) => x.character_id));
@@ -503,6 +519,7 @@ async function saveEditor(form) {
 
 /* ===================== Router + shell ===================== */
 const sheet = $("#sheet");
+const viewer = $("#viewer");
 const view = $("#view");
 const drawer = $("#drawer");
 const menuBtn = $("#menu");
@@ -519,7 +536,7 @@ function buildNav() {
   $("#drawer-links").innerHTML = SECTIONS.map(([k, n, icon], i) => `<a href="#${k}" data-nav="${k}" style="--i:${i}">${ic(icon)}${n}<small>${navCount(k)}</small></a>`).join("");
 }
 function navCount(k) {
-  return { characters: D.characters, gods: D.gods, crowns: D.crowns, places: D.locations, timeline: D.events, chapters: D.chapters, lore: D.notes }[k]?.length ?? "";
+  return { characters: D.characters, gods: D.gods, crowns: D.crowns, places: D.locations, timeline: D.events, chapters: D.chapters, gallery: D.images, lore: D.notes }[k]?.length ?? "";
 }
 function markNav() {
   document.querySelectorAll("[data-nav]").forEach((a) => (a.dataset.nav === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
@@ -572,13 +589,26 @@ document.addEventListener("click", async (e) => {
   if (t.closest("#acct")) { openAuth(); return; }
   if (t.closest("a[href^='#']") && drawer.classList.contains("open")) setMenu(false);
 
+  const vw = t.closest("[data-view]");
+  if (vw) {
+    const im = D.images.find((x) => String(x.id) === vw.dataset.view);
+    if (im) {
+      const who = im.character_id ? D.char[im.character_id] : null;
+      const title = im.title || who?.name || "";
+      $("#v-body").innerHTML = `<img src="${safeUrl(im.url)}" alt="${esc(title)}">${title || im.caption ? `<figcaption>${title ? `<h3>${esc(title)}</h3>` : ""}${im.caption ? `<p>${esc(im.caption)}</p>` : ""}${who ? `<button class="btn small" type="button" data-open="${esc(who.slug)}" data-close-viewer>${ic("user")} ${esc(who.name)}</button>` : ""}</figcaption>` : ""}`;
+      viewer.showModal();
+    }
+    return;
+  }
+  if (t.closest("#v-close") || t === viewer) { viewer.close(); return; }
+  if (t.closest("[data-close-viewer]")) viewer.close();
   const n = t.closest("[data-new]");
   if (n) { openEditor(n.dataset.new, null); return; }
   const ee = t.closest("[data-edit]");
   if (ee) {
     const [table, id] = ee.dataset.edit.split(":");
     if (table === "site") return openPremiseEditor();
-    const row = { characters: D.characters, locations: D.locations, gods: D.gods, crowns: D.crowns, relationships: D.relationships, chapters: D.chapters, timeline_events: D.events, notes: D.notes }[table].find((r) => String(r.id) === id);
+    const row = { characters: D.characters, locations: D.locations, gods: D.gods, crowns: D.crowns, relationships: D.relationships, chapters: D.chapters, timeline_events: D.events, notes: D.notes, images: D.images }[table].find((r) => String(r.id) === id);
     if (row) openEditor(table, row);
     return;
   }
@@ -612,6 +642,7 @@ document.addEventListener("click", async (e) => {
       const { table, row } = ed;
       await db.remove(table, row.id);
       if (row.portrait_url) deleteStored(row.portrait_url);
+      if (table === "images") deleteStored(row.url);
       editor.close();
       if (table === "characters" && sheet.open) sheet.close();
       await refresh();

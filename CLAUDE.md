@@ -31,6 +31,9 @@ Read `notes` where `category='meta'` too (how Jared likes to work). Then answer 
   `exists(select 1 from public.admins where user_id = (select auth.uid()))`. After Jared creates his account at `#setup`
   and says "done": confirm the email in `auth.users` if needed and insert his `user_id` into `public.admins`.
   Claude still writes lore when asked in chat (same tables). `site_settings` now only uses `premise` (no tagline).
+- **Gallery page** (`#gallery`) shows every row of `images` (art from the old Notion "Chronemesis" game page was imported
+  there: unit art + character art, titled by name; King Stelaris' art is the portrait of `stellaris`). Jared can add/edit/delete
+  images from the site (upload goes to Storage). Optional `character_id` links an image to a character sheet.
 - **Icons: only the Tabler set in `icons/outline` and `icons/filled`** (MIT, full set). Never draw custom icons or SVGs;
   use `ic('name')` / `ic('name','filled')` in `app.js`, rendered as CSS masks (`.ti`).
 - **Site = this repo**, static files (`index.html`, `style.css`, `app.js`), served by GitHub Pages from `main` (root):
