@@ -111,11 +111,11 @@ async function checkAdmin() {
 
 /* ===================== Building blocks ===================== */
 const KIND_TONE = {
-  god: ["var(--yellow)", "var(--ink)"],
-  mortal: ["var(--violet)", "#fff"],
-  divine_helper: ["var(--mint)", "var(--ink)"],
-  wanderer: ["var(--blue)", "#fff"],
-  other: ["var(--pink)", "#fff"],
+  god: ["var(--ink)", "#fff"],
+  mortal: ["var(--soft)", "var(--ink)"],
+  divine_helper: ["var(--orange-soft)", "var(--orange-ink)"],
+  wanderer: ["var(--line)", "var(--ink)"],
+  other: ["var(--soft)", "var(--ink)"],
 };
 const toneStyle = (c) => { const [bg, fg] = KIND_TONE[c?.kind] || KIND_TONE.other; return `--tone:${bg};--tone-ink:${fg}`; };
 const initial = (c) => esc((c.name || "?").replace(/^(Lord|Lady|King|Queen|Prince|Princess)\s+/i, "")[0] || "?");
@@ -151,7 +151,7 @@ function home() {
     chapters: plural(D.chapters.length, "chapter", "chapters"),
     lore: plural(D.notes.length, "note", "notes"),
   };
-  const tones = [["var(--violet)", "#fff"], ["var(--yellow)", "var(--ink)"], ["var(--pink)", "#fff"], ["var(--mint)", "var(--ink)"], ["var(--blue)", "#fff"], ["var(--ink)", "#fff"], ["var(--soft)", "var(--ink)"]];
+  const tones = SECTIONS.map(() => ["var(--soft)", "var(--ink)"]);
   const tiles = SECTIONS.map(([k, n, icon], i) => `<a class="tile" href="#${k}" style="--tone:${tones[i][0]};--tone-ink:${tones[i][1]}">${ic("arrow-up-right", "outline", "corner")}${ic(icon, "outline", "big")}<span><h3>${n}</h3><p>${counts[k]}</p></span></a>`).join("");
 
   const open_ = D.notes.filter((n) => (n.category === "todo" || n.category === "mystery") && n.status === "open").slice(0, 6);
@@ -191,7 +191,7 @@ function characters() {
 }
 
 function gods() {
-  const palette = [["var(--yellow)", "var(--ink)"], ["var(--violet)", "#fff"], ["var(--pink)", "#fff"], ["var(--mint)", "var(--ink)"], ["var(--blue)", "#fff"]];
+  const palette = [["var(--ink)", "#fff"], ["var(--orange)", "var(--ink)"], ["var(--soft)", "var(--ink)"], ["var(--orange-soft)", "var(--orange-ink)"], ["var(--line)", "var(--ink)"]];
   const cards = D.gods.map((g, i) => {
     const c = D.char[g.character_id];
     const [bg, fg] = palette[i % palette.length];
