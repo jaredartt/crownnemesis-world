@@ -1,17 +1,18 @@
-// Crown Nemesis world site: read-only client.
-// The key below is Supabase's *publishable* key, public by design. Row Level Security allows SELECT only,
-// and only on public rows, so visitors cannot change or see anything private.
+// Crown Nemesis: Jared's personal story workspace.
+// The key below is Supabase's *publishable* key, public by design. What each visitor can do is decided by
+// Row Level Security in the database: everyone can read public rows, only users listed in `admins` can write.
 const SUPABASE_URL = "https://nzqkcnatjucamtpkrjml.supabase.co";
 const SUPABASE_KEY = "sb_publishable_55qpezHAtmhYlrlJLA45wQ__adoQnsP";
+const BUCKET = "story-images";
 
 const SECTIONS = [
-  ["characters", "Characters"],
-  ["gods", "Gods"],
-  ["crowns", "Crowns"],
-  ["places", "Places"],
-  ["timeline", "Timeline"],
-  ["chapters", "Chapters"],
-  ["lore", "Lore"],
+  ["characters", "Characters", "users", "characters"],
+  ["gods", "Gods", "sun", "gods"],
+  ["crowns", "Crowns", "crown", "crowns"],
+  ["places", "Places", "map-pin", "locations"],
+  ["timeline", "Timeline", "timeline", "timeline_events"],
+  ["chapters", "Chapters", "books", "chapters"],
+  ["lore", "Lore", "bookmarks", "notes"],
 ];
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -20,15 +21,65 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const safeUrl = (u) => (/^https?:\/\//i.test(u || "") || /^img\/[a-z0-9_\-\/.]+$/i.test(u || "") ? esc(u) : "");
 const label = (s) => esc(String(s || "").replace(/[_-]/g, " "));
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+// Tabler icon (files live in /icons/outline and /icons/filled). Never draw custom icons.
+const ic = (name, kind = "outline", cls = "") => `<i class="ti ${cls}" style="--i:url(icons/${kind}/${name}.svg)" aria-hidden="true"></i>`;
 
-async function get(table, query = "select=*") {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, { headers: { apikey: SUPABASE_KEY } });
-  if (!r.ok) throw new Error(`${table}: ${r.status}`);
-  return r.json();
+/* ===================== Auth + API ===================== */
+const SESSION_KEY = "cn_session";
+let session = null;
+try { session = JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { session = null; }
+let isAdmin = false;
+const saveSession = (s) => { session = s; s ? localStorage.setItem(SESSION_KEY, JSON.stringify(s)) : localStorage.removeItem(SESSION_KEY); };
+const fromTokenResponse = (t) => ({ access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at || Math.floor(Date.now() / 1000) + (t.expires_in || 3600), email: t.user?.email || session?.email });
+
+async function authCall(path, body, method = "POST", bearer) {
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
+    method,
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.msg || j.error_description || j.message || `Error ${r.status}`);
+  return j;
 }
 
+async function accessToken() {
+  if (!session) return null;
+  if (session.expires_at * 1000 - Date.now() > 60000) return session.access_token;
+  try {
+    saveSession(fromTokenResponse(await authCall("token?grant_type=refresh_token", { refresh_token: session.refresh_token })));
+    return session.access_token;
+  } catch {
+    saveSession(null);
+    isAdmin = false;
+    return null;
+  }
+}
+
+async function api(path, { method = "GET", body, headers = {} } = {}) {
+  const t = await accessToken();
+  const h = { apikey: SUPABASE_KEY, ...(t ? { Authorization: `Bearer ${t}` } : {}), ...headers };
+  let payload = body;
+  if (body !== undefined && !(body instanceof Blob)) { h["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
+  const r = await fetch(SUPABASE_URL + path, { method, headers: h, body: payload });
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    throw new Error(j.message || j.error || j.msg || `Error ${r.status}`);
+  }
+  return r.status === 204 ? null : r.json().catch(() => null);
+}
+const get = (table, query = "select=*") => api(`/rest/v1/${table}?${query}`);
+const REP = { Prefer: "return=representation" };
+const db = {
+  insert: (t, row) => api(`/rest/v1/${t}`, { method: "POST", body: row, headers: REP }).then((r) => r[0]),
+  update: (t, id, row) => api(`/rest/v1/${t}?id=eq.${id}`, { method: "PATCH", body: row, headers: REP }).then((r) => r[0]),
+  remove: (t, id) => api(`/rest/v1/${t}?id=eq.${id}`, { method: "DELETE" }),
+  setting: (key, value) => api(`/rest/v1/site_settings?on_conflict=key`, { method: "POST", body: { key, value }, headers: { Prefer: "resolution=merge-duplicates" } }),
+};
+
+/* ===================== Data ===================== */
 const D = {};
-let cur = null; // current section
+let cur = null;
 const ui = { filter: "all", q: "" };
 
 async function load() {
@@ -37,11 +88,11 @@ async function load() {
     get("locations", "select=*&order=name"),
     get("gods", "select=*&order=name"),
     get("crowns", "select=*&order=name"),
-    get("relationships", "select=*"),
+    get("relationships", "select=*&order=id"),
     get("chapters", "select=*&order=season,number"),
     get("timeline_events", "select=*&order=sort_order"),
     get("notes", "select=*&order=id"),
-    get("images", "select=*&order=sort_order"),
+    get("images", "select=*&order=sort_order,id"),
     get("chapter_characters", "select=*"),
     get("site_settings", "select=*").catch(() => []),
   ]);
@@ -52,8 +103,13 @@ async function load() {
   D.loc = Object.fromEntries(locations.map((l) => [l.id, l]));
   D.chap = Object.fromEntries(chapters.map((c) => [c.id, c]));
 }
+async function checkAdmin() {
+  isAdmin = false;
+  if (!(await accessToken())) return;
+  try { isAdmin = (await get("admins", "select=user_id")).length > 0; } catch { isAdmin = false; }
+}
 
-/* ---------- small building blocks ---------- */
+/* ===================== Building blocks ===================== */
 const KIND_TONE = {
   god: ["var(--yellow)", "var(--ink)"],
   mortal: ["var(--violet)", "#fff"],
@@ -61,15 +117,9 @@ const KIND_TONE = {
   wanderer: ["var(--blue)", "#fff"],
   other: ["var(--pink)", "#fff"],
 };
-const toneStyle = (c) => {
-  const [bg, fg] = KIND_TONE[c?.kind] || KIND_TONE.other;
-  return `--tone:${bg};--tone-ink:${fg}`;
-};
+const toneStyle = (c) => { const [bg, fg] = KIND_TONE[c?.kind] || KIND_TONE.other; return `--tone:${bg};--tone-ink:${fg}`; };
 const initial = (c) => esc((c.name || "?").replace(/^(Lord|Lady|King|Queen|Prince|Princess)\s+/i, "")[0] || "?");
-const photo = (c) => {
-  const u = safeUrl(c.portrait_url);
-  return u ? `<img src="${u}" alt="${esc(c.name)}" loading="lazy" decoding="async">` : "";
-};
+const photo = (c) => { const u = safeUrl(c.portrait_url); return u ? `<img src="${u}" alt="${esc(c.name)}" loading="lazy" decoding="async">` : ""; };
 const dot = (c) => `<span class="dot" style="${toneStyle(c)}">${photo(c) || initial(c)}</span>`;
 const tags = (c) => {
   const out = [];
@@ -77,13 +127,20 @@ const tags = (c) => {
   if (c.status && c.status !== "alive") out.push(`<span class="tag ${esc(c.status)}">${label(c.status)}</span>`);
   return out.length ? `<div class="tags">${out.join("")}</div>` : "";
 };
-const arrow = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const crownSvg = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5h18l-1.6-10-4.9 4.4L12 5.5l-2.5 7.4-4.9-4.4z"/><rect x="3" y="19.8" width="18" height="2" rx="1"/></svg>`;
 const publicNotes = (cat) => D.notes.filter((n) => n.category === cat);
-const pageHead = (title, lede) => `<header class="page-head"><h1 class="page-title">${esc(title)}</h1>${lede ? `<p class="lede">${esc(lede)}</p>` : ""}</header>`;
 const open = (slug, inner, cls = "") => `<button class="${cls}" type="button" data-open="${esc(slug)}">${inner}</button>`;
+const editBtn = (table, id, extra = "") => (isAdmin ? `<button class="edit-btn ${extra}" type="button" data-edit="${table}:${id}" aria-label="Edit">${ic("pencil")}</button>` : "");
+const newBtn = (table, text) => (isAdmin ? `<button class="btn primary" type="button" data-new="${table}">${ic("plus")} ${text}</button>` : "");
+const pageHead = (title, count, action = "") => `<header class="page-head"><div><h1 class="page-title">${esc(title)}</h1>${count ? `<p class="count">${esc(count)}</p>` : ""}</div>${action}</header>`;
+const emptyBox = (text, table, btnText) => `<div class="empty"><p>${esc(text)}</p>${newBtn(table, btnText)}</div>`;
+const ago = (iso) => {
+  const s = (new Date(iso) - Date.now()) / 1000;
+  const f = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  for (const [u, n] of [["year", 31536000], ["month", 2592000], ["day", 86400], ["hour", 3600], ["minute", 60]]) if (Math.abs(s) >= n) return f.format(Math.round(s / n), u);
+  return "just now";
+};
 
-/* ---------- pages ---------- */
+/* ===================== Pages ===================== */
 function home() {
   const counts = {
     characters: plural(D.characters.length, "character", "characters"),
@@ -91,51 +148,60 @@ function home() {
     crowns: plural(D.crowns.length, "crown", "crowns"),
     places: plural(D.locations.length, "place", "places"),
     timeline: plural(D.events.length, "event", "events"),
-    chapters: D.chapters.length ? plural(D.chapters.length, "chapter", "chapters") : "Coming soon",
-    lore: plural(D.notes.length, "entry", "entries"),
+    chapters: plural(D.chapters.length, "chapter", "chapters"),
+    lore: plural(D.notes.length, "note", "notes"),
   };
   const tones = [["var(--violet)", "#fff"], ["var(--yellow)", "var(--ink)"], ["var(--pink)", "#fff"], ["var(--mint)", "var(--ink)"], ["var(--blue)", "#fff"], ["var(--ink)", "#fff"], ["var(--soft)", "var(--ink)"]];
-  const tiles = SECTIONS.map(([k, n], i) => `<a class="tile" href="#${k}" style="--tone:${tones[i][0]};--tone-ink:${tones[i][1]}">${arrow}<h3>${n}</h3><p>${counts[k]}</p></a>`).join("");
-  const mysteries = publicNotes("mystery").slice(0, 3);
+  const tiles = SECTIONS.map(([k, n, icon], i) => `<a class="tile" href="#${k}" style="--tone:${tones[i][0]};--tone-ink:${tones[i][1]}">${ic("arrow-up-right", "outline", "corner")}${ic(icon, "outline", "big")}<span><h3>${n}</h3><p>${counts[k]}</p></span></a>`).join("");
+
+  const open_ = D.notes.filter((n) => (n.category === "todo" || n.category === "mystery") && n.status === "open").slice(0, 6);
+  const todo = open_.length ? `<h2 class="section-title">Open questions</h2><div class="list">${open_.map((n) => `<a class="item" href="#lore">${ic(n.category === "todo" ? "list-check" : "help-circle")}<span class="grow"><h3>${esc(n.title)}</h3>${n.body ? `<p>${esc(n.body)}</p>` : ""}</span></a>`).join("")}</div>` : "";
+
+  const SEC = { characters: "characters", locations: "places", gods: "gods", crowns: "crowns", timeline_events: "timeline", chapters: "chapters", notes: "lore" };
+  const recent = [
+    ...D.characters.map((x) => ({ s: "characters", title: x.name, at: x.updated_at, href: `#characters/${x.slug}`, icon: "users" })),
+    ...D.locations.map((x) => ({ s: "locations", title: x.name, at: x.updated_at, href: "#places", icon: "map-pin" })),
+    ...D.gods.map((x) => ({ s: "gods", title: x.name, at: x.updated_at, href: "#gods", icon: "sun" })),
+    ...D.crowns.map((x) => ({ s: "crowns", title: x.name, at: x.updated_at, href: "#crowns", icon: "crown" })),
+    ...D.events.map((x) => ({ s: "timeline_events", title: x.title, at: x.updated_at, href: "#timeline", icon: "timeline" })),
+    ...D.chapters.map((x) => ({ s: "chapters", title: x.title, at: x.updated_at, href: "#chapters", icon: "books" })),
+    ...D.notes.map((x) => ({ s: "notes", title: x.title, at: x.updated_at, href: "#lore", icon: "bookmarks" })),
+  ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 6);
+  const recentHtml = recent.length ? `<h2 class="section-title">Recently edited</h2><div class="list">${recent.map((r) => `<a class="item" href="${r.href}">${ic(r.icon)}<span class="grow"><h3>${esc(r.title)}</h3><p>${esc(SEC[r.s])}</p></span><small>${esc(ago(r.at))}</small></a>`).join("")}</div>` : "";
+
   return `<div class="wrap view-in">
-    <section class="hero">
-      <span class="pill">Spoilers ahead</span>
-      <h1><span>Crown</span><span>Nemesis</span></h1>
-      ${D.set.tagline ? `<p class="tagline">${esc(D.set.tagline)}</p>` : ""}
-      ${D.set.premise ? `<p class="premise">${esc(D.set.premise)}</p>` : ""}
-      <div class="row"><a class="btn primary" href="#characters">Meet the characters ${arrow}</a><a class="btn ghost" href="#timeline">See the timeline</a></div>
-    </section>
-    <h2 class="section-title">Explore</h2>
-    <div class="tiles">${tiles}</div>
-    ${mysteries.length ? `<h2 class="section-title">Unanswered</h2><div class="mysteries">${mysteries.map((n) => `<a class="mystery" href="#lore"><h3>${esc(n.title)}</h3>${n.body ? `<p>${esc(n.body)}</p>` : ""}</a>`).join("")}</div>` : ""}
+    <header class="home-head"><h1 class="home-title"><span>Crown</span><span>Nemesis</span></h1>${editBtn("site", "premise")}</header>
+    ${D.set.premise ? `<p class="premise">${esc(D.set.premise)}</p>` : isAdmin ? `<p class="premise">Add a short summary of the story with the pencil.</p>` : ""}
+    <div class="tiles">${tiles}</div>${todo}${recentHtml}
   </div>`;
 }
 
 function charGrid() {
   const q = ui.q.trim().toLowerCase();
   const list = D.characters.filter((c) => (ui.filter === "all" || c.kind === ui.filter) && (!q || `${c.name} ${c.alias || ""} ${c.role || ""}`.toLowerCase().includes(q)));
-  if (!list.length) return `<p class="empty">No one matches that yet.</p>`;
+  if (!list.length) return D.characters.length ? `<div class="empty"><p>No one matches that.</p></div>` : emptyBox("No characters yet.", "characters", "New character");
   return `<div class="grid">${list.map((c, i) => open(c.slug, `<span class="art" style="${toneStyle(c)}">${photo(c) || `<b>${initial(c)}</b>`}</span><span class="info"><h3>${esc(c.name)}</h3>${c.role ? `<span class="role">${esc(c.role)}</span>` : ""}${tags(c)}</span>`, "card").replace('class="card"', `class="card" style="--i:${i}"`)).join("")}</div>`;
 }
 const filterChips = () => ["all", ...new Set(D.characters.map((c) => c.kind).filter(Boolean))].map((k) => `<button class="chip ${k === ui.filter ? "on" : ""}" type="button" data-filter="${esc(k)}" aria-pressed="${k === ui.filter}">${label(k)}</button>`).join("");
 
 function characters() {
-  return `<div class="wrap view-in">${pageHead("Characters", "Everyone in the story, gods and mortals.")}
-    <div class="tools"><div class="chips" id="chips">${filterChips()}</div><input class="search" id="q" type="search" placeholder="Search" aria-label="Search characters" value="${esc(ui.q)}" autocomplete="off"></div>
+  return `<div class="wrap view-in">${pageHead("Characters", plural(D.characters.length, "character", "characters"), newBtn("characters", "New character"))}
+    <div class="tools"><div class="chips" id="chips">${filterChips()}</div><label class="searchbox">${ic("search")}<input class="search" id="q" type="search" placeholder="Search" aria-label="Search characters" value="${esc(ui.q)}" autocomplete="off"></label></div>
     <div id="grid">${charGrid()}</div></div>`;
 }
 
 function gods() {
-  const home = D.locations.find((l) => l.slug === "elevatia");
   const palette = [["var(--yellow)", "var(--ink)"], ["var(--violet)", "#fff"], ["var(--pink)", "#fff"], ["var(--mint)", "var(--ink)"], ["var(--blue)", "#fff"]];
   const cards = D.gods.map((g, i) => {
     const c = D.char[g.character_id];
     const [bg, fg] = palette[i % palette.length];
     const status = c && c.status !== "alive" ? `<span class="tag">${label(c.status)}</span>` : "";
     const inner = `<span class="of">God of</span><span class="domain display">${esc(g.domain || "?")}</span><span class="who"><span>${esc(g.name)}</span>${status}</span>`;
-    return c ? open(c.slug, inner, "god").replace('class="god"', `class="god" style="--i:${i};--tone:${bg};--tone-ink:${fg}"`) : `<div class="god" style="--i:${i};--tone:${bg};--tone-ink:${fg}">${inner}</div>`;
+    const style = `--i:${i};--tone:${bg};--tone-ink:${fg}`;
+    const body = c ? open(c.slug, inner, "god").replace('class="god"', `class="god" style="${style}"`) : `<div class="god" style="${style}">${inner}</div>`;
+    return `<div class="cell">${body}${editBtn("gods", g.id)}</div>`;
   });
-  return `<div class="wrap view-in">${pageHead("Gods", home?.summary || "")}<div class="gods">${cards.join("") || '<p class="empty">No gods yet.</p>'}</div></div>`;
+  return `<div class="wrap view-in">${pageHead("Gods", plural(D.gods.length, "god", "gods"), newBtn("gods", "New god"))}${cards.length ? `<div class="gods">${cards.join("")}</div>` : emptyBox("No gods yet.", "gods", "New god")}</div>`;
 }
 
 function crowns() {
@@ -143,23 +209,22 @@ function crowns() {
     const holder = c.holder_id ? D.char[c.holder_id] : null;
     const country = c.country_id ? D.loc[c.country_id] : null;
     const fact = (k, v) => (v ? `<div><span class="label">${k}</span><p>${v}</p></div>` : "");
-    return `<article class="crown" style="animation-delay:${i * 70}ms"><span class="ico">${crownSvg}</span><h3>${esc(c.name)}</h3>
-      <div class="facts">${fact("Power", esc(c.power))}${fact("Cost or counter", esc(c.cost_or_counter))}${fact("Country", country ? esc(country.name) : "")}${fact("Worn by", holder ? `<a href="#crowns/${esc(holder.slug)}">${esc(holder.name)}</a>` : "")}${fact("Notes", esc(c.notes))}</div></article>`;
+    return `<article class="crown" style="animation-delay:${i * 70}ms">${editBtn("crowns", c.id)}<span class="ico">${ic("crown", "filled")}</span><h3>${esc(c.name)}</h3>
+      <div class="facts">${fact("Power", esc(c.power))}${fact("Cost or counter", esc(c.cost_or_counter))}${fact("Country", country ? esc(country.name) : "")}${fact("Worn by", holder ? `<a href="#crowns/${esc(holder.slug)}">${esc(holder.name)}</a>` : "")}${fact("Status", c.status !== "active" ? label(c.status) : "")}${fact("Notes", esc(c.notes))}</div></article>`;
   });
-  return `<div class="wrap view-in">${pageHead("Crowns", "Gifts from the gods to kings and queens.")}<div class="crowns">${items.join("") || '<p class="empty">No crowns yet.</p>'}</div></div>`;
+  return `<div class="wrap view-in">${pageHead("Crowns", plural(D.crowns.length, "crown", "crowns"), newBtn("crowns", "New crown"))}${items.length ? `<div class="crowns">${items.join("")}</div>` : emptyBox("No crowns yet.", "crowns", "New crown")}</div>`;
 }
 
 function places() {
   const kids = (id) => D.locations.filter((l) => l.parent_id === id);
-  const peopleOf = (id) => D.characters.filter((c) => c.home_id === id);
   const people = (id) => {
-    const p = peopleOf(id);
+    const p = D.characters.filter((c) => c.home_id === id);
     return p.length ? `<div class="people">${p.map((c) => open(c.slug, `${dot(c)}<span>${esc(c.name)}</span>`, "person")).join("")}</div>` : "";
   };
   const roots = D.locations.filter((l) => !l.parent_id || !D.loc[l.parent_id]);
-  const block = (l) => `<section class="place"><span class="tag kind">${label(l.kind)}</span><h2>${esc(l.name)}</h2>${l.summary ? `<p>${esc(l.summary)}</p>` : ""}${l.description ? `<p>${esc(l.description)}</p>` : ""}${l.ruler ? `<p>Ruled by ${esc(l.ruler)}</p>` : ""}${people(l.id)}
-    ${kids(l.id).length ? `<div class="subplaces">${kids(l.id).map((k) => `<div class="sub"><span class="tag">${label(k.kind)}</span><h3>${esc(k.name)}</h3>${k.summary ? `<p>${esc(k.summary)}</p>` : ""}${k.description ? `<p>${esc(k.description)}</p>` : ""}${people(k.id)}</div>`).join("")}</div>` : ""}</section>`;
-  return `<div class="wrap view-in">${pageHead("Places", "Realms, countries and landmarks.")}<div class="places">${roots.map(block).join("") || '<p class="empty">No places yet.</p>'}</div></div>`;
+  const block = (l) => `<section class="place">${editBtn("locations", l.id)}<span class="tag kind">${label(l.kind)}</span><h2>${esc(l.name)}</h2>${l.summary ? `<p>${esc(l.summary)}</p>` : ""}${l.description ? `<p>${esc(l.description)}</p>` : ""}${l.ruler ? `<p>Ruled by ${esc(l.ruler)}</p>` : ""}${people(l.id)}
+    ${kids(l.id).length ? `<div class="subplaces">${kids(l.id).map((k) => `<div class="sub">${editBtn("locations", k.id)}<span class="tag">${label(k.kind)}</span><h3>${esc(k.name)}</h3>${k.summary ? `<p>${esc(k.summary)}</p>` : ""}${k.description ? `<p>${esc(k.description)}</p>` : ""}${people(k.id)}</div>`).join("")}</div>` : ""}</section>`;
+  return `<div class="wrap view-in">${pageHead("Places", plural(D.locations.length, "place", "places"), newBtn("locations", "New place"))}${roots.length ? `<div class="places">${roots.map(block).join("")}</div>` : emptyBox("No places yet.", "locations", "New place")}</div>`;
 }
 
 function timeline() {
@@ -171,45 +236,37 @@ function timeline() {
     g.items.push(e);
   });
   let i = 0;
-  const html = eras.map((g) => `<section class="era"><h2>${esc(g.name)}</h2><div class="events">${g.items.map((e) => `<article class="event" style="--i:${i++}">${e.when_label ? `<span class="tag">${esc(e.when_label)}</span>` : ""}<h3>${esc(e.title)}</h3>${e.description ? `<p>${esc(e.description)}</p>` : ""}${e.location_id && D.loc[e.location_id] ? `<div class="tags"><span class="tag">${esc(D.loc[e.location_id].name)}</span></div>` : ""}</article>`).join("")}</div></section>`).join("");
-  return `<div class="wrap view-in">${pageHead("Timeline", "In story order.")}${html || '<p class="empty">Nothing here yet.</p>'}</div>`;
+  const html = eras.map((g) => `<section class="era"><h2>${esc(g.name)}</h2><div class="events">${g.items.map((e) => `<article class="event" style="--i:${i++}">${editBtn("timeline_events", e.id)}${e.when_label ? `<span class="tag">${esc(e.when_label)}</span>` : ""}<h3>${esc(e.title)}</h3>${e.description ? `<p>${esc(e.description)}</p>` : ""}${e.location_id && D.loc[e.location_id] ? `<div class="tags"><span class="tag">${ic("map-pin")}${esc(D.loc[e.location_id].name)}</span></div>` : ""}</article>`).join("")}</div></section>`).join("");
+  return `<div class="wrap view-in">${pageHead("Timeline", plural(D.events.length, "event", "events"), newBtn("timeline_events", "New event"))}${html || emptyBox("No events yet.", "timeline_events", "New event")}</div>`;
 }
 
 function chapters() {
-  if (!D.chapters.length) return `<div class="wrap view-in">${pageHead("Chapters", "Season by season.")}<p class="empty">Chapters will show up here as they are published.</p></div>`;
+  const head = pageHead("Chapters", plural(D.chapters.length, "chapter", "chapters"), newBtn("chapters", "New chapter"));
+  if (!D.chapters.length) return `<div class="wrap view-in">${head}${emptyBox("No chapters yet.", "chapters", "New chapter")}</div>`;
   const seasons = [...new Set(D.chapters.map((c) => c.season))];
   let i = 0;
-  return `<div class="wrap view-in">${pageHead("Chapters", "Season by season.")}${seasons.map((s) => `<h2 class="season">Season ${s}</h2><div class="chapters">${D.chapters.filter((c) => c.season === s).map((c) => {
+  return `<div class="wrap view-in">${head}${seasons.map((s) => `<h2 class="season">Season ${s}</h2><div class="chapters">${D.chapters.filter((c) => c.season === s).map((c) => {
     const cast = D.cc.filter((x) => x.chapter_id === c.id).map((x) => D.char[x.character_id]).filter(Boolean);
     const u = safeUrl(c.published_url);
-    return `<article class="chapter" style="--i:${i++}"><span class="n">${esc(c.number)}</span><h3>${esc(c.title)}</h3>${c.summary ? `<p>${esc(c.summary)}</p>` : ""}${cast.length ? `<div class="people">${cast.map((p) => open(p.slug, `${dot(p)}<span>${esc(p.name)}</span>`, "person")).join("")}</div>` : ""}${u ? `<a class="btn" href="${u}" target="_blank" rel="noopener">Read ${arrow}</a>` : `<span class="tags"><span class="tag">${label(c.status)}</span></span>`}</article>`;
+    return `<article class="chapter" style="--i:${i++}">${editBtn("chapters", c.id)}<span class="n">${esc(c.number)}</span><h3>${esc(c.title)}</h3>${c.summary ? `<p>${esc(c.summary)}</p>` : ""}${cast.length ? `<div class="people">${cast.map((p) => open(p.slug, `${dot(p)}<span>${esc(p.name)}</span>`, "person")).join("")}</div>` : ""}${u ? `<a class="btn" href="${u}" target="_blank" rel="noopener">Open ${ic("arrow-right", "outline", "go")}</a>` : `<span class="tags"><span class="tag">${label(c.status)}</span></span>`}</article>`;
   }).join("")}</div>`).join("")}</div>`;
 }
 
+const NOTE_GROUPS = [["rule", "Rules of the world"], ["mystery", "Mysteries"], ["decision", "Decisions"], ["todo", "To do"], ["idea", "Ideas"], ["season_plan", "Season plan"], ["meta", "Working notes"]];
 function lore() {
-  const groups = [["rule", "Rules of the world"], ["mystery", "Mysteries"], ["season_plan", "The plan"]];
   let i = 0;
-  const html = groups.map(([cat, title]) => {
+  const html = NOTE_GROUPS.map(([cat, title]) => {
     const items = publicNotes(cat);
     if (!items.length) return "";
-    return `<section class="lore-group"><h2>${title}</h2><div class="lore-list">${items.map((n) => `<article class="note" style="--i:${i++}">${n.status === "resolved" ? '<span class="tag solved">Solved</span>' : ""}<h3>${esc(n.title)}</h3>${n.body ? `<p>${esc(n.body)}</p>` : ""}</article>`).join("")}</div></section>`;
+    return `<section class="lore-group"><h2>${title}</h2><div class="lore-list">${items.map((n) => `<article class="note" style="--i:${i++}">${editBtn("notes", n.id)}<div class="tags">${isAdmin ? `<span class="tag ${n.is_public ? "public" : "private"}">${ic(n.is_public ? "lock-open" : "lock")}${n.is_public ? "On the site" : "Private"}</span>` : ""}${n.status !== "open" ? `<span class="tag ${n.status === "resolved" ? "solved" : ""}">${label(n.status)}</span>` : ""}</div><h3>${esc(n.title)}</h3>${n.body ? `<p>${esc(n.body)}</p>` : ""}</article>`).join("")}</div></section>`;
   }).join("");
-  return `<div class="wrap view-in">${pageHead("Lore", "How the world works, and what is still unanswered.")}${html || '<p class="empty">Nothing here yet.</p>'}</div>`;
+  return `<div class="wrap view-in">${pageHead("Lore", plural(D.notes.length, "note", "notes"), newBtn("notes", "New note"))}${html || emptyBox("No notes yet.", "notes", "New note")}</div>`;
 }
 
 const PAGES = { home, characters, gods, crowns, places, timeline, chapters, lore };
 
-/* ---------- character sheet ---------- */
+/* ===================== Character sheet ===================== */
 function sheetHtml(c) {
-  const rels = new Map();
-  D.relationships.forEach((r) => {
-    if (r.from_id !== c.id && r.to_id !== c.id) return;
-    const other = r.from_id === c.id ? r.to_id : r.from_id;
-    if (!rels.has(other)) rels.set(other, { kinds: new Set(), why: [] });
-    const e = rels.get(other);
-    e.kinds.add(r.kind);
-    if (r.description) e.why.push(r.description);
-  });
   const block = (title, text) => (text ? `<div class="block"><span class="label">${title}</span><p>${esc(text)}</p></div>` : "");
   const imgs = D.images.filter((i) => i.character_id === c.id && safeUrl(i.url));
   const first = c.first_chapter_id ? D.chap[c.first_chapter_id] : null;
@@ -217,17 +274,234 @@ function sheetHtml(c) {
     c.home_id && D.loc[c.home_id] ? ["From", D.loc[c.home_id].name] : null,
     first ? ["First appears", `Season ${first.season}, chapter ${first.number}`] : null,
   ].filter(Boolean);
-  return `<div class="sheet-art" style="${toneStyle(c)}">${photo(c) || `<b>${initial(c)}</b>`}</div>
+
+  let relHtml;
+  if (isAdmin) {
+    const mine = D.relationships.filter((r) => r.from_id === c.id || r.to_id === c.id);
+    relHtml = `<div class="block"><div class="block-head"><span class="label">Relationships</span><button class="btn small" type="button" data-add-rel="${c.id}">${ic("plus")} Add</button></div><div class="rels">${mine.map((r) => {
+      const out = r.from_id === c.id;
+      const o = D.char[out ? r.to_id : r.from_id];
+      return o ? `<div class="relwrap"><button class="rel" type="button" data-open="${esc(o.slug)}">${dot(o)}<span class="name">${esc(o.name)}</span><span class="kinds"><span class="tag">${ic(out ? "arrow-right" : "arrow-left")}${label(r.kind)}</span></span>${r.description ? `<span class="why">${esc(r.description)}</span>` : ""}</button>${editBtn("relationships", r.id)}</div>` : "";
+    }).join("")}</div></div>`;
+  } else {
+    const rels = new Map();
+    D.relationships.forEach((r) => {
+      if (r.from_id !== c.id && r.to_id !== c.id) return;
+      const other = r.from_id === c.id ? r.to_id : r.from_id;
+      if (!rels.has(other)) rels.set(other, { kinds: new Set(), why: [] });
+      const e = rels.get(other);
+      e.kinds.add(r.kind);
+      if (r.description) e.why.push(r.description);
+    });
+    relHtml = rels.size ? `<div class="block"><span class="label">Relationships</span><div class="rels" style="margin-top:12px">${[...rels].map(([id, e]) => { const o = D.char[id]; return o ? `<button class="rel" type="button" data-open="${esc(o.slug)}">${dot(o)}<span class="name">${esc(o.name)}</span><span class="kinds">${[...e.kinds].map((k) => `<span class="tag">${label(k)}</span>`).join("")}</span>${e.why.length ? `<span class="why">${e.why.map(esc).join(" ")}</span>` : ""}</button>` : ""; }).join("")}</div></div>` : "";
+  }
+
+  const gallery = isAdmin || imgs.length
+    ? `<div class="block"><div class="block-head"><span class="label">Gallery</span>${isAdmin ? `<button class="btn small" type="button" data-add-img="${c.id}">${ic("photo")} Add image</button><input type="file" accept="image/*" hidden data-gallery-file="${c.id}">` : ""}</div>${imgs.length ? `<div class="gallery">${imgs.map((i) => `<figure><img src="${safeUrl(i.url)}" alt="${esc(i.title || c.name)}" loading="lazy">${isAdmin ? `<button class="edit-btn" type="button" data-del-img="${i.id}" aria-label="Delete image">${ic("trash")}</button>` : ""}</figure>`).join("")}</div>` : ""}</div>`
+    : "";
+
+  return `${isAdmin ? `<button class="iconbtn sheet-edit" type="button" data-edit="characters:${c.id}" aria-label="Edit character">${ic("pencil")}</button>` : ""}
+    <div class="sheet-art" style="${toneStyle(c)}">${photo(c) || `<b>${initial(c)}</b>`}</div>
     <div class="sheet-main">
       <div>${tags(c)}<h2 id="sheet-title">${esc(c.name)}</h2>${c.role || c.alias ? `<p class="role">${esc([c.role, c.alias && `also known as ${c.alias}`].filter(Boolean).join(" · "))}</p>` : ""}</div>
       ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div><span class="label">${k}</span><p>${esc(v)}</p></div>`).join("")}</div>` : ""}
       ${block("Summary", c.summary)}${block("Wants", c.goal)}${block("Flaw", c.flaw)}${block("Personality", c.personality)}${block("Appearance", c.appearance)}${block("Backstory", c.backstory)}${block("Secrets", c.secrets)}
-      ${rels.size ? `<div class="block"><span class="label">Relationships</span><div class="rels" style="margin-top:12px">${[...rels].map(([id, e]) => { const o = D.char[id]; return o ? `<button class="rel" type="button" data-open="${esc(o.slug)}">${dot(o)}<span class="name">${esc(o.name)}</span><span class="kinds">${[...e.kinds].map((k) => `<span class="tag">${label(k)}</span>`).join("")}</span>${e.why.length ? `<span class="why">${e.why.map(esc).join(" ")}</span>` : ""}</button>` : ""; }).join("")}</div></div>` : ""}
-      ${imgs.length ? `<div class="block"><span class="label">Gallery</span><div class="gallery" style="margin-top:12px">${imgs.map((i) => `<img src="${safeUrl(i.url)}" alt="${esc(i.title || c.name)}" loading="lazy">`).join("")}</div></div>` : ""}
+      ${relHtml}${gallery}
     </div>`;
 }
 
-/* ---------- router ---------- */
+/* ===================== Editing ===================== */
+const OPT = {
+  ckind: ["mortal", "god", "divine_helper", "wanderer", "other"],
+  cstatus: ["alive", "dead", "exiled", "missing", "unknown"],
+  lkind: ["place", "realm", "country", "region", "city", "forest", "landmark"],
+  chstatus: ["idea", "planned", "scripted", "drawing", "published"],
+  crstatus: ["active", "lost", "destroyed", "unknown"],
+  ncat: ["rule", "mystery", "decision", "todo", "idea", "season_plan", "meta"],
+  nstatus: ["open", "resolved", "dropped"],
+};
+const F = (k, t, l, o = {}) => ({ k, t, l, ...o });
+const SCHEMA = {
+  characters: { one: "character", slug: true, defaults: { kind: "mortal", status: "alive", sort_order: 100, is_main: false }, fields: [
+    F("name", "text", "Name", { req: 1 }), F("alias", "text", "Also known as"), F("kind", "select", "Kind", { opts: OPT.ckind, req: 1 }), F("role", "text", "Role"), F("status", "select", "Status", { opts: OPT.cstatus, req: 1 }),
+    F("portrait_url", "image", "Portrait", { folder: "characters" }),
+    F("summary", "area", "Summary"), F("goal", "area", "Wants"), F("flaw", "area", "Flaw"), F("personality", "area", "Personality"), F("appearance", "area", "Appearance"), F("backstory", "area", "Backstory"), F("secrets", "area", "Secrets"),
+    F("home_id", "ref", "From", { ref: "locations" }), F("first_chapter_id", "ref", "First appears", { ref: "chapters" }), F("is_main", "bool", "Main character"), F("sort_order", "number", "List order", { req: 1 })] },
+  gods: { one: "god", defaults: {}, fields: [
+    F("character_id", "ref", "Character", { ref: "characters" }), F("name", "text", "Name", { req: 1 }), F("domain", "text", "Domain"), F("symbol", "text", "Symbol"), F("realm_id", "ref", "Realm", { ref: "locations" }), F("powers", "area", "Powers"), F("notes", "area", "Notes")] },
+  crowns: { one: "crown", defaults: { status: "active" }, fields: [
+    F("name", "text", "Name", { req: 1 }), F("country_id", "ref", "Country", { ref: "locations" }), F("holder_id", "ref", "Worn by", { ref: "characters" }), F("given_by_god_id", "ref", "Given by", { ref: "gods" }), F("power", "area", "Power"), F("cost_or_counter", "area", "Cost or counter"), F("status", "select", "Status", { opts: OPT.crstatus, req: 1 }), F("notes", "area", "Notes"), F("image_url", "image", "Image", { folder: "gallery" })] },
+  locations: { one: "place", slug: true, defaults: { kind: "place" }, fields: [
+    F("name", "text", "Name", { req: 1 }), F("kind", "select", "Kind", { opts: OPT.lkind, req: 1 }), F("parent_id", "ref", "Inside", { ref: "locations" }), F("summary", "area", "Summary"), F("description", "area", "Description"), F("ruler", "text", "Ruler"), F("image_url", "image", "Image", { folder: "places" })] },
+  chapters: { one: "chapter", defaults: { season: 1, status: "planned" }, fields: [
+    F("season", "number", "Season", { req: 1 }), F("number", "number", "Chapter number", { req: 1 }), F("title", "text", "Title", { req: 1 }), F("summary", "area", "Summary"), F("status", "select", "Status", { opts: OPT.chstatus, req: 1 }), F("location_id", "ref", "Set in", { ref: "locations" }), F("published_url", "text", "Link where it is published"), F("cover_url", "image", "Cover", { folder: "chapters" }), F("notes", "area", "Notes"), F("cast", "cast", "Cast")] },
+  timeline_events: { one: "event", defaults: {}, fields: [
+    F("title", "text", "Title", { req: 1 }), F("era", "text", "Era"), F("when_label", "text", "When"), F("sort_order", "number", "Order", { req: 1, step: "any" }), F("description", "area", "Description"), F("location_id", "ref", "Where", { ref: "locations" }), F("chapter_id", "ref", "Chapter", { ref: "chapters" })] },
+  notes: { one: "note", defaults: { category: "idea", status: "open", is_public: false }, fields: [
+    F("title", "text", "Title", { req: 1 }), F("category", "select", "Type", { opts: OPT.ncat, req: 1 }), F("body", "area", "Note"), F("status", "select", "Status", { opts: OPT.nstatus, req: 1 }), F("is_public", "bool", "Show on the site")] },
+  relationships: { one: "relationship", defaults: {}, fields: [
+    F("from_id", "ref", "From", { ref: "characters", req: 1 }), F("to_id", "ref", "To", { ref: "characters", req: 1 }), F("kind", "text", "Kind (friend, enemy, mentor...)", { req: 1 }), F("description", "area", "What is between them"), F("since", "text", "Since")] },
+};
+const REF_LABEL = {
+  characters: (r) => r.name, locations: (r) => r.name, gods: (r) => r.name,
+  chapters: (r) => `S${r.season} · ${r.number}. ${r.title}`,
+};
+const refRows = (t) => ({ characters: D.characters, locations: D.locations, gods: D.gods, chapters: D.chapters }[t] || []);
+
+const slugify = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item";
+function uniqueSlug(name, rows) {
+  const base = slugify(name); let s = base, n = 2;
+  const taken = new Set(rows.map((r) => r.slug));
+  while (taken.has(s)) s = `${base}-${n++}`;
+  return s;
+}
+
+const editor = $("#editor");
+let ed = null; // current editor state
+
+function fieldHtml(f, v, defaults) {
+  const id = `f-${f.k}`;
+  const lab = `<label class="label" for="${id}">${esc(f.l)}</label>`;
+  const req = f.req ? " required" : "";
+  if (f.t === "text") return `<div class="field">${lab}<input class="input" id="${id}" name="${f.k}" value="${esc(v ?? "")}"${req} autocomplete="off"></div>`;
+  if (f.t === "area") return `<div class="field">${lab}<textarea class="input" id="${id}" name="${f.k}" rows="4">${esc(v ?? "")}</textarea></div>`;
+  if (f.t === "number") return `<div class="field">${lab}<input class="input" id="${id}" name="${f.k}" type="number" inputmode="decimal" step="${f.step || 1}" value="${esc(v ?? "")}"${req}></div>`;
+  if (f.t === "select") return `<div class="field">${lab}<select class="input" id="${id}" name="${f.k}"${req}>${f.opts.map((o) => `<option value="${esc(o)}" ${o === v ? "selected" : ""}>${label(o)}</option>`).join("")}</select></div>`;
+  if (f.t === "ref") {
+    const rows = refRows(f.ref).slice().sort((a, b) => REF_LABEL[f.ref](a).localeCompare(REF_LABEL[f.ref](b)));
+    return `<div class="field">${lab}<select class="input" id="${id}" name="${f.k}"${req}>${f.req ? "" : `<option value="">None</option>`}${rows.map((r) => `<option value="${r.id}" ${r.id === v ? "selected" : ""}>${esc(REF_LABEL[f.ref](r))}</option>`).join("")}</select></div>`;
+  }
+  if (f.t === "bool") return `<div class="field"><label class="switch"><input type="checkbox" id="${id}" name="${f.k}" ${v ? "checked" : ""}><span>${esc(f.l)}</span></label></div>`;
+  if (f.t === "image") {
+    const u = safeUrl(v);
+    return `<div class="field"><span class="label">${esc(f.l)}</span><div class="imgfield" data-img-field="${f.k}" data-folder="${f.folder}"><span class="thumb">${u ? `<img src="${u}" alt="">` : ic("photo")}</span><div class="row"><button class="btn small" type="button" data-upload>${ic("upload")} ${u ? "Replace" : "Upload"}</button><button class="btn small ghost" type="button" data-clear-img ${u ? "" : "hidden"}>${ic("trash")} Remove</button></div><input type="hidden" name="${f.k}" value="${esc(v ?? "")}"><input type="file" accept="image/*" hidden></div></div>`;
+  }
+  if (f.t === "cast") {
+    const on = new Set((ed.cast || []));
+    return `<div class="field"><span class="label">${esc(f.l)}</span><div class="picks">${D.characters.map((c) => `<label class="pick"><input type="checkbox" name="cast" value="${c.id}" ${on.has(c.id) ? "checked" : ""}><span>${esc(c.name)}</span></label>`).join("") || '<span class="muted">Add characters first.</span>'}</div></div>`;
+  }
+  return "";
+}
+
+function openEditor(table, row, extra = {}) {
+  const cfg = SCHEMA[table];
+  ed = { table, cfg, row, extra };
+  if (table === "chapters" && row) ed.cast = D.cc.filter((x) => x.chapter_id === row.id).map((x) => x.character_id);
+  const base = { ...cfg.defaults, ...extra };
+  if (!row) {
+    if (table === "timeline_events") base.sort_order = (D.events.reduce((m, e) => Math.max(m, Number(e.sort_order)), 0) || 0) + 10;
+    if (table === "chapters") { const s = base.season; base.number = D.chapters.filter((c) => c.season === s).reduce((m, c) => Math.max(m, c.number), 0) + 1; }
+  }
+  const data = row || base;
+  $("#ed-body").innerHTML = `<form class="form" id="ed-form" novalidate><h2 id="ed-title">${row ? "Edit" : "New"} ${cfg.one}</h2>
+    ${cfg.fields.map((f) => fieldHtml(f, data[f.k], base)).join("")}
+    <p class="msg" id="ed-msg" role="alert"></p>
+    <div class="actions">${row ? `<button class="btn danger" type="button" data-del-row>${ic("trash")} Delete</button>` : ""}<span class="grow"></span><button class="btn" type="button" data-ed-cancel>Cancel</button><button class="btn primary" type="submit">${ic("device-floppy")} Save</button></div></form>`;
+  if (!editor.open) editor.showModal();
+  $("#ed-body").scrollTop = 0;
+}
+
+function openSimpleEditor(title, inner) {
+  ed = null;
+  $("#ed-body").innerHTML = `<div class="form"><h2 id="ed-title">${esc(title)}</h2>${inner}</div>`;
+  if (!editor.open) editor.showModal();
+  $("#ed-body").scrollTop = 0;
+}
+
+function openPremiseEditor() {
+  openSimpleEditor("Story summary", `<form id="premise-form" class="form" style="padding:0"><div class="field"><label class="label" for="f-premise">Shown on the home page</label><textarea class="input" id="f-premise" name="premise" rows="8">${esc(D.set.premise || "")}</textarea></div><p class="msg" id="ed-msg" role="alert"></p><div class="actions"><span class="grow"></span><button class="btn" type="button" data-ed-cancel>Cancel</button><button class="btn primary" type="submit">${ic("device-floppy")} Save</button></div></form>`);
+}
+
+function openAuth(mode = "login") {
+  if (isAdmin) {
+    openSimpleEditor("Account", `<p class="muted">Signed in${session?.email ? ` as ${esc(session.email)}` : ""}. Only you can edit.</p>
+      <form id="pw-form" class="form" style="padding:0"><div class="field"><label class="label" for="f-newpw">New password</label><input class="input" id="f-newpw" name="pw" type="password" minlength="8" autocomplete="new-password" required></div><p class="msg" id="ed-msg" role="alert"></p><button class="btn primary" type="submit">${ic("key")} Change password</button></form>
+      <button class="btn" type="button" data-signout>${ic("logout")} Sign out</button>`);
+  } else if (session) {
+    openSimpleEditor("Account", `<p class="muted">This account can look around but can't edit. Tell Claude to give it edit access.</p><button class="btn" type="button" data-signout>${ic("logout")} Sign out</button>`);
+  } else {
+    const setup = mode === "setup";
+    openSimpleEditor(setup ? "Create account" : "Sign in", `<form id="auth-form" class="form" style="padding:0" data-mode="${mode}">
+      <div class="field"><label class="label" for="f-email">Email</label><input class="input" id="f-email" name="email" type="email" autocomplete="username" required inputmode="email"></div>
+      <div class="field"><label class="label" for="f-pw">Password</label><input class="input" id="f-pw" name="password" type="password" minlength="${setup ? 8 : 1}" autocomplete="${setup ? "new-password" : "current-password"}" required></div>
+      <p class="msg" id="ed-msg" role="alert"></p>
+      <button class="btn primary" type="submit">${ic("login")} ${setup ? "Create account" : "Sign in"}</button></form>`);
+  }
+}
+
+let toastTimer;
+function toast(text, err = false) {
+  const t = $("#toast");
+  t.className = err ? "err" : "";
+  t.innerHTML = `${ic(err ? "alert-circle" : "check")}<span>${esc(text)}</span>`;
+  requestAnimationFrame(() => t.classList.add("show"));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), err ? 5000 : 2200);
+}
+const setMsg = (text, ok = false) => { const m = $("#ed-msg"); if (m) { m.textContent = text; m.className = `msg ${ok ? "ok" : ""}`; } };
+
+/* ---- images: shrink in the browser, upload to Supabase Storage ---- */
+async function shrink(file, max = 1000) {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  let blob = await new Promise((r) => c.toBlob(r, "image/webp", 0.86));
+  if (!blob || blob.type !== "image/webp") blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  return blob;
+}
+const publicUrl = (path) => `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`;
+async function uploadImage(file, folder) {
+  const blob = await shrink(file);
+  const ext = blob.type === "image/webp" ? "webp" : "png";
+  const path = `${folder}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+  await api(`/storage/v1/object/${BUCKET}/${path}`, { method: "POST", body: blob, headers: { "Content-Type": blob.type, "cache-control": "max-age=31536000" } });
+  return publicUrl(path);
+}
+async function deleteStored(url) {
+  const prefix = publicUrl("");
+  if (url && url.startsWith(prefix)) { try { await api(`/storage/v1/object/${BUCKET}/${url.slice(prefix.length)}`, { method: "DELETE" }); } catch { /* best effort */ } }
+}
+
+/* ---- saving ---- */
+async function refresh(animate = false) {
+  await load();
+  view.classList.toggle("no-anim", !animate);
+  renderSection();
+  const slug = decodeURIComponent(location.hash.slice(1)).split("/")[1];
+  if (sheet.open) {
+    const c = slug && D.slug[slug];
+    if (c) $("#sheet-body").innerHTML = sheetHtml(c); else sheet.close();
+  }
+}
+
+async function saveEditor(form) {
+  const { table, cfg, row } = ed;
+  const vals = {};
+  for (const f of cfg.fields) {
+    if (f.t === "cast") continue;
+    const el = form.elements[f.k];
+    if (f.t === "bool") vals[f.k] = el.checked;
+    else if (f.t === "number") vals[f.k] = el.value === "" ? null : Number(el.value);
+    else if (f.t === "ref") vals[f.k] = el.value === "" ? null : Number(el.value);
+    else vals[f.k] = el.value.trim() === "" && !f.req ? null : el.value.trim();
+  }
+  for (const f of cfg.fields) if (f.req && (vals[f.k] === null || vals[f.k] === "" || Number.isNaN(vals[f.k]))) { setMsg(`${f.l} is required.`); return; }
+  if (table === "relationships" && vals.from_id === vals.to_id) { setMsg("Pick two different characters."); return; }
+  if (cfg.slug && !row) vals.slug = uniqueSlug(vals.name, table === "characters" ? D.characters : D.locations);
+  const saved = row ? await db.update(table, row.id, vals) : await db.insert(table, vals);
+  if (row && row.portrait_url && vals.portrait_url !== row.portrait_url) deleteStored(row.portrait_url);
+  if (table === "chapters") {
+    const want = new Set([...form.querySelectorAll('input[name="cast"]:checked')].map((i) => Number(i.value)));
+    const have = new Set(D.cc.filter((x) => x.chapter_id === saved.id).map((x) => x.character_id));
+    for (const id of have) if (!want.has(id)) await api(`/rest/v1/chapter_characters?chapter_id=eq.${saved.id}&character_id=eq.${id}`, { method: "DELETE" });
+    for (const id of want) if (!have.has(id)) await db.insert("chapter_characters", { chapter_id: saved.id, character_id: id });
+  }
+  return saved;
+}
+
+/* ===================== Router + shell ===================== */
 const sheet = $("#sheet");
 const view = $("#view");
 const drawer = $("#drawer");
@@ -240,20 +514,23 @@ function setMenu(openIt) {
   $(".menu-label").textContent = openIt ? "Close" : "Menu";
   document.body.classList.toggle("menu-open", openIt);
 }
-
 function buildNav() {
   $("#links").innerHTML = SECTIONS.map(([k, n]) => `<a href="#${k}" data-nav="${k}">${n}</a>`).join("");
-  $("#drawer-links").innerHTML = SECTIONS.map(([k, n], i) => `<a href="#${k}" data-nav="${k}" style="--i:${i}">${n}<small>${esc(navHint(k))}</small></a>`).join("");
+  $("#drawer-links").innerHTML = SECTIONS.map(([k, n, icon], i) => `<a href="#${k}" data-nav="${k}" style="--i:${i}">${ic(icon)}${n}<small>${navCount(k)}</small></a>`).join("");
 }
-function navHint(k) {
-  const n = { characters: D.characters.length, gods: D.gods.length, crowns: D.crowns.length, places: D.locations.length, timeline: D.events.length, chapters: D.chapters.length, lore: D.notes.length }[k];
-  return n ?? "";
+function navCount(k) {
+  return { characters: D.characters, gods: D.gods, crowns: D.crowns, places: D.locations, timeline: D.events, chapters: D.chapters, lore: D.notes }[k]?.length ?? "";
 }
 function markNav() {
   document.querySelectorAll("[data-nav]").forEach((a) => (a.dataset.nav === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
 }
-
-function renderSection() {
+function setAcct() {
+  const b = $("#acct");
+  b.innerHTML = ic(isAdmin ? "lock-open" : "lock");
+  b.classList.toggle("on", isAdmin);
+  b.setAttribute("aria-label", isAdmin ? "Account (editing on)" : "Sign in");
+}
+function renderSection(animate = true) {
   view.innerHTML = PAGES[cur]();
   view.setAttribute("aria-busy", "false");
   document.title = cur === "home" ? "Crown Nemesis" : `${SECTIONS.find(([k]) => k === cur)[1]} · Crown Nemesis`;
@@ -264,8 +541,10 @@ function route() {
   const [s, slug] = decodeURIComponent(location.hash.slice(1)).split("/");
   const sec = s === "home" || SECTIONS.some(([k]) => k === s) ? s : "home";
   setMenu(false);
+  if (s === "setup" && !session && !editor.open) openAuth("setup");
   if (sec !== cur) {
     cur = sec;
+    view.classList.remove("no-anim");
     renderSection();
     window.scrollTo(0, 0);
   }
@@ -280,29 +559,156 @@ function route() {
   }
 }
 
-/* ---------- events ---------- */
-document.addEventListener("click", (e) => {
-  const o = e.target.closest("[data-open]");
-  if (o) { location.hash = `${cur}/${o.dataset.open}`; return; }
-  const f = e.target.closest("[data-filter]");
+/* ===================== Events ===================== */
+let armTimer;
+document.addEventListener("click", async (e) => {
+  const t = e.target;
+  const o = t.closest("[data-open]");
+  if (o) { if (editor.open) editor.close(); location.hash = `${cur}/${o.dataset.open}`; return; }
+  const f = t.closest("[data-filter]");
   if (f) { ui.filter = f.dataset.filter; $("#chips").innerHTML = filterChips(); $("#grid").innerHTML = charGrid(); return; }
-  if (e.target.closest("#close") || e.target === sheet) { sheet.close(); return; }
-  if (e.target.closest("a[href^='#']") && drawer.classList.contains("open")) setMenu(false);
+  if (t.closest("#close") || t === sheet) { sheet.close(); return; }
+  if (t.closest("#ed-close") || t === editor || t.closest("[data-ed-cancel]")) { editor.close(); return; }
+  if (t.closest("#acct")) { openAuth(); return; }
+  if (t.closest("a[href^='#']") && drawer.classList.contains("open")) setMenu(false);
+
+  const n = t.closest("[data-new]");
+  if (n) { openEditor(n.dataset.new, null); return; }
+  const ee = t.closest("[data-edit]");
+  if (ee) {
+    const [table, id] = ee.dataset.edit.split(":");
+    if (table === "site") return openPremiseEditor();
+    const row = { characters: D.characters, locations: D.locations, gods: D.gods, crowns: D.crowns, relationships: D.relationships, chapters: D.chapters, timeline_events: D.events, notes: D.notes }[table].find((r) => String(r.id) === id);
+    if (row) openEditor(table, row);
+    return;
+  }
+  const ar = t.closest("[data-add-rel]");
+  if (ar) { openEditor("relationships", null, { from_id: Number(ar.dataset.addRel) }); return; }
+  const ai = t.closest("[data-add-img]");
+  if (ai) { $(`[data-gallery-file="${ai.dataset.addImg}"]`).click(); return; }
+  const di = t.closest("[data-del-img]");
+  if (di) {
+    if (!di.classList.contains("armed")) { di.classList.add("armed"); di.style.background = "var(--danger)"; di.style.color = "#fff"; toast("Tap again to delete this image"); setTimeout(() => { di.classList.remove("armed"); di.style.background = di.style.color = ""; }, 3500); return; }
+    const img = D.images.find((x) => String(x.id) === di.dataset.delImg);
+    try { await db.remove("images", img.id); await deleteStored(img.url); await refresh(); toast("Image deleted"); } catch (err) { toast(err.message, true); }
+    return;
+  }
+  const up = t.closest("[data-upload]");
+  if (up) { up.closest(".imgfield").querySelector('input[type="file"]').click(); return; }
+  const ci = t.closest("[data-clear-img]");
+  if (ci) {
+    const w = ci.closest(".imgfield");
+    w.querySelector('input[type="hidden"]').value = "";
+    w.querySelector(".thumb").innerHTML = ic("photo");
+    ci.hidden = true;
+    w.querySelector("[data-upload]").lastChild.textContent = " Upload";
+    return;
+  }
+  const dr = t.closest("[data-del-row]");
+  if (dr) {
+    if (!dr.classList.contains("armed")) { dr.classList.add("armed"); dr.lastChild.textContent = " Tap again to delete"; clearTimeout(armTimer); armTimer = setTimeout(() => { dr.classList.remove("armed"); dr.lastChild.textContent = " Delete"; }, 3500); return; }
+    dr.disabled = true;
+    try {
+      const { table, row } = ed;
+      await db.remove(table, row.id);
+      if (row.portrait_url) deleteStored(row.portrait_url);
+      editor.close();
+      if (table === "characters" && sheet.open) sheet.close();
+      await refresh();
+      toast(`${ed.cfg.one[0].toUpperCase() + ed.cfg.one.slice(1)} deleted`);
+    } catch (err) { dr.disabled = false; setMsg(err.message); }
+    return;
+  }
+  if (t.closest("[data-signout]")) {
+    saveSession(null); isAdmin = false; editor.close(); setAcct(); await refresh(); toast("Signed out"); return;
+  }
 });
+
 document.addEventListener("input", (e) => {
   if (e.target.id === "q") { ui.q = e.target.value; $("#grid").innerHTML = charGrid(); }
 });
-sheet.addEventListener("close", () => {
-  if (location.hash.includes("/")) location.hash = `#${cur}`;
+
+document.addEventListener("change", async (e) => {
+  const inp = e.target;
+  if (inp.type !== "file" || !inp.files?.[0]) return;
+  const file = inp.files[0];
+  inp.value = "";
+  try {
+    if (inp.dataset.galleryFile) {
+      toast("Uploading…");
+      const url = await uploadImage(file, "gallery");
+      await db.insert("images", { url, kind: "art", character_id: Number(inp.dataset.galleryFile), sort_order: 100 });
+      await refresh();
+      toast("Image added");
+    } else {
+      const w = inp.closest(".imgfield");
+      toast("Uploading…");
+      const url = await uploadImage(file, w.dataset.folder);
+      w.querySelector('input[type="hidden"]').value = url;
+      w.querySelector(".thumb").innerHTML = `<img src="${safeUrl(url)}" alt="">`;
+      w.querySelector("[data-clear-img]").hidden = false;
+      w.querySelector("[data-upload]").lastChild.textContent = " Replace";
+      toast("Image ready. Save to keep it.");
+    }
+  } catch (err) { toast(err.message || "Upload failed", true); }
 });
+
+document.addEventListener("submit", async (e) => {
+  const form = e.target;
+  e.preventDefault();
+  const btn = form.querySelector('[type="submit"]');
+  if (btn) btn.disabled = true;
+  try {
+    if (form.id === "ed-form") {
+      if (!form.reportValidity()) return;
+      const saved = await saveEditor(form);
+      if (!saved) return;
+      editor.close();
+      await refresh();
+      toast("Saved");
+      if (ed.table === "characters" && !ed.row) location.hash = `#characters/${saved.slug}`;
+    } else if (form.id === "premise-form") {
+      await db.setting("premise", form.elements.premise.value.trim());
+      editor.close(); await refresh(); toast("Saved");
+    } else if (form.id === "auth-form") {
+      const { email, password } = Object.fromEntries(new FormData(form));
+      if (form.dataset.mode === "setup") {
+        await authCall("signup", { email, password });
+        setMsg("Account created. Tell Claude “done” so it can give you edit access.", true);
+        return;
+      }
+      saveSession(fromTokenResponse(await authCall("token?grant_type=password", { email, password })));
+      await checkAdmin();
+      setAcct();
+      editor.close();
+      await refresh();
+      toast(isAdmin ? "Signed in. Editing is on." : "Signed in, but this account can't edit yet.");
+    } else if (form.id === "pw-form") {
+      await authCall("user", { password: form.elements.pw.value }, "PUT", await accessToken());
+      form.reset();
+      setMsg("Password changed.", true);
+    }
+  } catch (err) {
+    setMsg(err.message || "Something went wrong.");
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+});
+
+sheet.addEventListener("close", () => { $("#sheet-body").innerHTML = ""; if (location.hash.includes("/")) location.hash = `#${cur}`; });
 menuBtn.addEventListener("click", () => setMenu(!drawer.classList.contains("open")));
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && drawer.classList.contains("open")) setMenu(false); });
 window.addEventListener("hashchange", route);
 window.addEventListener("scroll", () => $("#bar").classList.toggle("scrolled", window.scrollY > 8), { passive: true });
 
-load()
-  .then(() => { buildNav(); route(); })
-  .catch((err) => {
+(async () => {
+  try {
+    await accessToken();
+    await Promise.all([load(), checkAdmin()]);
+    if (isAdmin) await load(); // reload with the admin token so private notes are included
+    setAcct(); buildNav(); route();
+  } catch (err) {
     view.setAttribute("aria-busy", "false");
-    view.innerHTML = `<div class="wrap"><p class="empty">The world could not load right now. Refresh to try again. (${esc(err.message)})</p></div>`;
-  });
+    view.innerHTML = `<div class="wrap"><div class="empty"><p>The world could not load. Refresh to try again. (${esc(err.message)})</p></div></div>`;
+  }
+})();

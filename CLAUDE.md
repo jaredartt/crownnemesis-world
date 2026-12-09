@@ -25,6 +25,14 @@ Read `notes` where `category='meta'` too (how Jared likes to work). Then answer 
   Jared asks to publish a note. Write public-facing text (characters, crowns, places, timeline) as clean story text:
   no "working idea", "TBD" or "name may change" remarks. Put those in private `notes` instead.
   Use `apply_migration` for schema changes (keep RLS on, SELECT-only policy for anon, no write policies).
+- **Jared edits from the site itself.** The site is his personal workspace (not for readers): `#setup` creates his account,
+  the lock icon in the header signs in, then pencil/add/delete controls appear on every page and in character sheets;
+  images upload from the browser to the public Storage bucket `story-images`. Write access = RLS policies that check
+  `exists(select 1 from public.admins where user_id = (select auth.uid()))`. After Jared creates his account at `#setup`
+  and says "done": confirm the email in `auth.users` if needed and insert his `user_id` into `public.admins`.
+  Claude still writes lore when asked in chat (same tables). `site_settings` now only uses `premise` (no tagline).
+- **Icons: only the Tabler set in `icons/outline` and `icons/filled`** (MIT, full set). Never draw custom icons or SVGs;
+  use `ic('name')` / `ic('name','filled')` in `app.js`, rendered as CSS masks (`.ti`).
 - **Site = this repo**, static files (`index.html`, `style.css`, `app.js`), served by GitHub Pages from `main` (root):
   https://jaredartt.github.io/crownnemesis-world/ . Pushing to `main` redeploys in about a minute.
   Commit and push straight to `main`. No PR needed (personal site). The site only needs a code change when the
