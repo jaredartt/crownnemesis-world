@@ -43,12 +43,25 @@
     "description": null,
     "id": 4,
     "image_url": null,
-    "kind": "country",
+    "kind": "city",
     "name": "Namiria",
     "parent_id": 2,
     "ruler": null,
     "slug": "namiria",
-    "summary": "Kingdom from which King Stellaris has been exiled.",
-    "updated_at": "2026-12-09T18:35:52.482779+00:00"
+    "summary": "City of Terrestria.",
+    "updated_at": "2026-12-09T21:10:22.967985+00:00"
+  },
+  {
+    "created_at": "2026-12-09T21:10:22.967985+00:00",
+    "description": null,
+    "id": 6,
+    "image_url": null,
+    "kind": "city",
+    "name": "Altea",
+    "parent_id": 2,
+    "ruler": null,
+    "slug": "altea",
+    "summary": "City of floating islands, kept in the air by the energy of Wuzu.",
+    "updated_at": "2026-12-09T21:10:22.967985+00:00"
   }
 ]

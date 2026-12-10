@@ -1,13 +1,63 @@
 [
   {
-    "body": "The gods broke their own rule against limiting mortal agency. Someone pushed them.",
+    "body": "Decided: Roy is the one who stabbed Miah. Orbes only helps frame Nemesis. Roy is the hidden antagonist and stays hidden for now.",
+    "category": "decision",
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "id": 1,
+    "is_public": true,
+    "status": "resolved",
+    "title": "Roy is the stabber",
+    "updated_at": "2026-12-09T21:48:09.522441+00:00"
+  },
+  {
+    "body": "No mind control. Plainly innocent, but with a real flaw: he judged too harshly as a god, and mortality teaches him mercy.",
+    "category": "decision",
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "id": 2,
+    "is_public": true,
+    "status": "resolved",
+    "title": "Nemesis is innocent and flawed",
+    "updated_at": "2026-12-09T21:48:09.522441+00:00"
+  },
+  {
+    "body": "Roy pushed the gods to create the crowns, offering them as a way to keep the peace Miah can no longer protect.",
     "category": "mystery",
     "created_at": "2026-12-09T18:35:52.482779+00:00",
     "id": 3,
     "is_public": true,
-    "status": "open",
+    "status": "resolved",
     "title": "Who pushed the gods to create the crowns?",
-    "updated_at": "2026-12-09T18:53:16.46264+00:00"
+    "updated_at": "2026-12-09T21:48:09.522441+00:00"
+  },
+  {
+    "body": "Teneo says the oppression has lasted 2 years, but Miah just died. Idea: time runs faster in Terrestia.",
+    "category": "todo",
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "id": 4,
+    "is_public": true,
+    "status": "open",
+    "title": "Fix the timeline",
+    "updated_at": "2026-12-09T21:48:09.522441+00:00"
+  },
+  {
+    "body": "Example: covered ears, noise.",
+    "category": "todo",
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "id": 5,
+    "is_public": true,
+    "status": "open",
+    "title": "Crowns need a cost or counter",
+    "updated_at": "2026-12-09T21:48:09.522441+00:00"
+  },
+  {
+    "body": "The names look too alike.",
+    "category": "todo",
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "id": 6,
+    "is_public": true,
+    "status": "open",
+    "title": "Rename Teneo or Vaneo",
+    "updated_at": "2026-12-09T21:48:09.522441+00:00"
   },
   {
     "body": "Whoever wears a crown can command anyone who hears them, only inside that crown's own country. Taking other kings' crowns extends the power.",
@@ -48,5 +98,105 @@
     "status": "open",
     "title": "Series ending",
     "updated_at": "2026-12-09T18:53:16.46264+00:00"
+  },
+  {
+    "body": "Webcomic \"Crown Nemesis\" by Jared (Instagram: JAREDARTT). About 17 characters drawn; backgrounds are a weak spot. Published on Webtoon Canvas and Tapas, with Instagram excerpts. The old Fire Emblem-style game repo \"crownnemesis\" is separate.",
+    "category": "meta",
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "id": 11,
+    "is_public": true,
+    "status": "open",
+    "title": "About the project",
+    "updated_at": "2026-12-09T21:48:09.522441+00:00"
+  },
+  {
+    "body": "Reads/writes from phone, often voice-dictated: fix typos quietly. Native Spanish speaker: reply in the language he writes in. Read this database at the start of every chat because there is no memory between chats.",
+    "category": "meta",
+    "created_at": "2026-12-09T18:35:52.482779+00:00",
+    "id": 12,
+    "is_public": true,
+    "status": "open",
+    "title": "How to work with Jared",
+    "updated_at": "2026-12-09T21:48:09.522441+00:00"
+  },
+  {
+    "body": "Core: the fallen-god version is the strongest premise (clear stakes, real arc: judged too harshly, learns mercy). Best opening scene: the Namiria Chapter 1 (latest take): Nemesis says \"god of justice\" and nobody gets it, Mako gives the humor, and Lium retreating on sight of Nemesis is a hook. The \"no memory\" take is weaker (cliche, and Nemesis already half-remembers a past life in the bible). Best material from the clan/bearer version: \"Aren't you thirsty?\" (beating a crown with words, the joker whispering behind the king) and \"Planning against the bearer\" (counters: cover the mouth, take the crown and command it to disintegrate, chop the head). That answers the open to-do \"crowns need a cost or counter\". Suggested hybrid: fallen god + Namiria opening + bearer-behind-the-king twist. Open conflicts: Okara vs Namiria as the opening forest; Teneo/Vaneo vs Mako/Lium as the opening cast; \"bearer\" = king or his joker.",
+    "category": "idea",
+    "created_at": "2026-12-09T19:37:25.265419+00:00",
+    "id": 13,
+    "is_public": true,
+    "status": "open",
+    "title": "Which draft is strongest? (Claude's read, Dec 2026)",
+    "updated_at": "2026-12-09T21:48:09.522441+00:00"
+  },
+  {
+    "body": "Jared reads on his phone. Replies must fit in about half a screen: few words, no long bullet lists. Say only what he needs.",
+    "category": "meta",
+    "created_at": "2026-12-09T20:06:10.454033+00:00",
+    "id": 14,
+    "is_public": true,
+    "status": "open",
+    "title": "Keep replies short",
+    "updated_at": "2026-12-09T21:48:09.522441+00:00"
+  },
+  {
+    "body": "Mortals and immortals cannot mix or live together on the same world. This protects the furnace of the immortals. From Elevatia the gods look after the balance of Terrestria through things like mirrors and portals.",
+    "category": "rule",
+    "created_at": "2026-12-09T21:10:22.967985+00:00",
+    "id": 21,
+    "is_public": true,
+    "status": "open",
+    "title": "Gods and mortals are kept apart",
+    "updated_at": "2026-12-09T21:10:22.967985+00:00"
+  },
+  {
+    "body": "Terrestria's people are called mortals and are human-like, in a world a bit like The Hobbit but with far more variety of creatures.",
+    "category": "rule",
+    "created_at": "2026-12-09T21:10:22.967985+00:00",
+    "id": 22,
+    "is_public": true,
+    "status": "open",
+    "title": "Terrestria is full of different peoples",
+    "updated_at": "2026-12-09T21:10:22.967985+00:00"
+  },
+  {
+    "body": "After Miah's death Roy proposes the crowns to the gods of Elevatia, to keep the peace Miah can no longer protect. His real aim: give mortals the power they want, then reveal himself to them, which is forbidden. He wants to mingle with mortals, and for that he first has to break the peace. He may have designed the crowns himself, with an advantage for the future so he ends up the only god. Miah will not be his only victim.",
+    "category": "decision",
+    "created_at": "2026-12-09T21:10:22.967985+00:00",
+    "id": 23,
+    "is_public": true,
+    "status": "open",
+    "title": "Roy's plan (hidden antagonist)",
+    "updated_at": "2026-12-09T21:48:09.522441+00:00"
+  },
+  {
+    "body": "Not decided. Peace is the opposite of order, and maybe Miah did something to Roy. Jealousy was floated but felt too small. Think about it.",
+    "category": "mystery",
+    "created_at": "2026-12-09T21:10:22.967985+00:00",
+    "id": 24,
+    "is_public": true,
+    "status": "open",
+    "title": "Why did Roy kill Miah?",
+    "updated_at": "2026-12-09T21:48:09.522441+00:00"
+  },
+  {
+    "body": "At the end of the series, show that gods can live again: an anti-weapon that brings back gods and goddesses killed by Elevatia's weapons.",
+    "category": "season_plan",
+    "created_at": "2026-12-09T21:10:22.967985+00:00",
+    "id": 25,
+    "is_public": true,
+    "status": "open",
+    "title": "Ending: bringing gods back",
+    "updated_at": "2026-12-09T21:48:09.522441+00:00"
+  },
+  {
+    "body": "Do not open with Nemesis and Miah's friendship. It appears only as flashbacks.",
+    "category": "decision",
+    "created_at": "2026-12-09T21:10:22.967985+00:00",
+    "id": 26,
+    "is_public": true,
+    "status": "open",
+    "title": "Story opening",
+    "updated_at": "2026-12-09T21:48:09.522441+00:00"
   }
 ]

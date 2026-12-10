@@ -2,7 +2,7 @@
   {
     "alias": null,
     "appearance": null,
-    "backstory": null,
+    "backstory": "Nemesis and Miah were close friends. Justice and peace need each other, so the two gods worked side by side. This friendship is only shown in flashbacks.",
     "created_at": "2026-12-09T18:35:52.482779+00:00",
     "first_chapter_id": null,
     "flaw": "Judged too harshly as a god; mortality teaches him mercy.",
@@ -20,12 +20,12 @@
     "sort_order": 1,
     "status": "alive",
     "summary": "Former god of justice, framed for Miah's murder and exiled to Terrestria as a mortal who cannot resurrect.",
-    "updated_at": "2026-12-09T18:53:16.46264+00:00"
+    "updated_at": "2026-12-09T21:10:22.967985+00:00"
   },
   {
     "alias": null,
     "appearance": null,
-    "backstory": null,
+    "backstory": "Goddess of peace and Nemesis's close friend. They worked together, because justice and peace have to go hand in hand. Shown only in flashbacks.",
     "created_at": "2026-12-09T18:35:52.482779+00:00",
     "first_chapter_id": null,
     "flaw": null,
@@ -43,7 +43,7 @@
     "sort_order": 10,
     "status": "dead",
     "summary": "Goddess of peace, murdered with an eternal dagger. Her death removes peace from the world.",
-    "updated_at": "2026-12-09T18:35:52.482779+00:00"
+    "updated_at": "2026-12-09T21:10:22.967985+00:00"
   },
   {
     "alias": null,
@@ -513,7 +513,7 @@
     "first_chapter_id": null,
     "flaw": null,
     "goal": null,
-    "home_id": null,
+    "home_id": 6,
     "id": 24,
     "is_main": false,
     "kind": "other",
@@ -525,8 +525,8 @@
     "slug": "wuzu",
     "sort_order": 212,
     "status": "alive",
-    "summary": "Eternal creature that continuously gives Altea the necessary energy to make its islands float.",
-    "updated_at": "2026-12-09T19:51:27.740425+00:00"
+    "summary": "Eternal creature of Altea. It gives the city the energy that keeps its islands floating. It is a creature, not a god.",
+    "updated_at": "2026-12-09T21:10:22.967985+00:00"
   },
   {
     "alias": null,
