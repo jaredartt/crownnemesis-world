@@ -3,5 +3,10 @@
     "key": "premise",
     "updated_at": "2026-12-09T18:53:16.46264+00:00",
     "value": "The gods live in Elevatia and watch the mortal world, Terrestia. When Miah, goddess of peace, is murdered with an eternal dagger, Nemesis, god of justice, is framed and exiled to Terrestia as a mortal who cannot resurrect. Without peace and justice, the gods hand out crowns that let kings and queens command anyone who hears them. Nemesis wants to bring justice back, even if it costs him his life."
+  },
+  {
+    "key": "production_assumptions",
+    "updated_at": "2026-12-10T23:50:51.398684+00:00",
+    "value": "These are my estimates, not measured. They assume an episode of about 30 panels, one tall canvas in Clip Studio Paint, a clean style and reused assets. Track your real hours on the first episode, then change the numbers."
   }
 ]

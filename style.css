@@ -402,3 +402,18 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:48px;backgrou
 .tag.site{background:var(--ink);color:#fff}
 .upd-item h3{font-size:1rem;line-height:1.4;letter-spacing:.02em}
 .upd-item p{margin-top:6px;color:var(--muted);font-size:15px}
+
+/* ===== Production ===== */
+.plan{margin-bottom:clamp(28px,5vw,48px);max-width:760px;animation:rise .6s var(--ease) both;animation-delay:calc(var(--i)*80ms)}
+.plan-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:14px}
+.plan-head h2{font-size:clamp(1.1rem,3vw,1.5rem)}
+.plan-total{white-space:nowrap;font-family:var(--display);font-weight:600;font-size:clamp(1.3rem,4vw,1.9rem);color:var(--accent)}
+.ps{list-style:none;display:grid;gap:10px;padding:0;margin:0}
+.ps-row{position:relative;padding:18px 22px;border-radius:22px;background:var(--soft)}
+.ps-top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding-right:40px}
+.ps-name{font-family:var(--display);font-weight:600;letter-spacing:.02em}
+.ps-h{color:var(--accent-ink);white-space:nowrap}
+.ps-bar{height:6px;border-radius:99px;background:var(--line);margin:12px 0 4px;overflow:hidden}
+.ps-bar i{display:block;height:100%;border-radius:99px;background:var(--accent);transform-origin:left;animation:grow .9s var(--ease) both}
+@keyframes grow{from{transform:scaleX(0)}}
+.ps-row p{margin-top:8px;color:var(--muted);font-size:15px}

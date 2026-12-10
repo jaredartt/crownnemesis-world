@@ -37,6 +37,8 @@ Read `notes` where `category='meta'` too (how Jared likes to work). Then answer 
 - **Drafts page** (`#drafts`): tables `story_versions` (status current|draft|earlier|idea) and `fragments` (version_id, kind scene|idea|world|outline,
   take, body, source_date). Holds alternate takes and loose ideas imported from Jared's Notion ("Crown Nemesis > Chapters"). These are NOT lore;
   only one version will become canon. Dialogue lines written as `Name — text` render with the speaker highlighted. Editable from the site.
+- **Production page** (`#production`): table `production_steps` (plan, step, hours, notes, sort_order) = time budget per episode for the webtoon
+  (Jared wants max 20 h per chapter). Assumptions text is `site_settings.production_assumptions`. Editable from the site.
 - **Updates page** (`#updates`): reads the repo's commit history from the public GitHub API and lists every change by day
   (tag Site = design/code, Content = hourly snapshot). It is NOT stored in Supabase. Content history works through
   `scripts/snapshot.sh` + `.github/workflows/snapshot.yml` (hourly): they export the public tables to `data/*.json` and commit

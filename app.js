@@ -15,6 +15,7 @@ const SECTIONS = [
   ["drafts", "Drafts", "git-fork", "story_versions"],
   ["gallery", "Gallery", "photo", "images"],
   ["lore", "Lore", "bookmarks", "notes"],
+  ["production", "Production", "hourglass", "production_steps"],
   ["updates", "Updates", "history", "updates"],
 ];
 
@@ -86,7 +87,7 @@ let cur = null;
 const ui = { filter: "all", q: "" };
 
 async function load() {
-  const [characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc, settings, versions, fragments] = await Promise.all([
+  const [characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc, settings, versions, fragments, steps] = await Promise.all([
     get("characters", "select=*&order=sort_order,name"),
     get("locations", "select=*&order=name"),
     get("gods", "select=*&order=name"),
@@ -100,8 +101,9 @@ async function load() {
     get("site_settings", "select=*").catch(() => []),
     get("story_versions", "select=*&order=sort_order,id").catch(() => []),
     get("fragments", "select=*&order=sort_order,id").catch(() => []),
+    get("production_steps", "select=*&order=plan.desc,sort_order").catch(() => []),
   ]);
-  Object.assign(D, { characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc, versions, fragments });
+  Object.assign(D, { characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc, versions, fragments, steps });
   D.set = Object.fromEntries(settings.map((s) => [s.key, s.value]));
   D.char = Object.fromEntries(characters.map((c) => [c.id, c]));
   D.slug = Object.fromEntries(characters.map((c) => [c.slug, c]));
@@ -157,6 +159,7 @@ function home() {
     drafts: plural(D.versions.length, "version", "versions"),
     gallery: plural(D.images.length, "image", "images"),
     lore: plural(D.notes.length, "note", "notes"),
+    production: "Hours per episode",
     updates: "Every change, newest first",
   };
   const tones = SECTIONS.map(() => ["var(--soft)", "var(--ink)"]);
@@ -306,6 +309,20 @@ function lore() {
   return `<div class="wrap view-in">${pageHead("Lore", plural(D.notes.length, "note", "notes"), newBtn("notes", "New note"))}${html || emptyBox("No notes yet.", "notes", "New note")}</div>`;
 }
 
+function production() {
+  const plans = {};
+  D.steps.forEach((s) => (plans[s.plan] ||= []).push(s));
+  const sum = (p) => plans[p].reduce((n, s) => n + Number(s.hours), 0);
+  const names = Object.keys(plans).sort((x, y) => sum(x) - sum(y));
+  const blocks = names.map((p, k) => {
+    const list = plans[p];
+    const total = list.reduce((n, s) => n + Number(s.hours), 0);
+    const rows = list.map((s) => `<li class="ps-row">${editBtn("production_steps", s.id)}<div class="ps-top"><span class="ps-name">${esc(s.step)}</span><span class="ps-h">${Number(s.hours)} h</span></div><div class="ps-bar"><i style="width:${total ? (Number(s.hours) / total) * 100 : 0}%"></i></div>${s.notes ? `<p>${esc(s.notes)}</p>` : ""}</li>`).join("");
+    return `<section class="plan" style="--i:${k}"><div class="plan-head"><h2>${esc(p)}</h2><span class="plan-total">${total} h</span></div><ol class="ps">${rows}</ol></section>`;
+  }).join("");
+  const note = D.set.production_assumptions ? `<p class="lede">${esc(D.set.production_assumptions)}</p>` : "";
+  return `<div class="wrap view-in">${pageHead("Production", "How long one episode takes", newBtn("production_steps", "New step"))}${note}${blocks || emptyBox("No plan yet.", "production_steps", "New step")}</div>`;
+}
 const REPO = "jaredartt/crownnemesis-world";
 function updates() {
   return `<div class="wrap view-in">${pageHead("Updates", "Every change to the site and its content, newest first")}<p class="lede">Changes to the design are saved automatically in GitHub. The content (characters, lore, drafts, images) is saved there as a snapshot every hour. To go back to an earlier point, tell Claude which one.</p><div class="upd" id="upd" aria-live="polite"><div class="skel" style="height:90px"></div></div></div>`;
@@ -342,7 +359,7 @@ async function loadUpdates() {
   }
 }
 
-const PAGES = { home, characters, gods, crowns, places, timeline, chapters, drafts, gallery, lore, updates };
+const PAGES = { home, characters, gods, crowns, places, timeline, chapters, drafts, gallery, lore, production, updates };
 
 /* ===================== Character sheet ===================== */
 function sheetHtml(c) {
@@ -418,6 +435,8 @@ const SCHEMA = {
     F("title", "text", "Title", { req: 1 }), F("era", "text", "Era"), F("when_label", "text", "When"), F("sort_order", "number", "Order", { req: 1, step: "any" }), F("description", "area", "Description"), F("location_id", "ref", "Where", { ref: "locations" }), F("chapter_id", "ref", "Chapter", { ref: "chapters" })] },
   notes: { one: "note", defaults: { category: "idea", status: "open", is_public: false }, fields: [
     F("title", "text", "Title", { req: 1 }), F("category", "select", "Type", { opts: OPT.ncat, req: 1 }), F("body", "area", "Note"), F("status", "select", "Status", { opts: OPT.nstatus, req: 1 }), F("is_public", "bool", "Show on the site")] },
+  production_steps: { one: "step", defaults: { plan: "Target: 20 hours", hours: 1, sort_order: 10 }, fields: [
+    F("plan", "text", "Plan", { req: 1 }), F("step", "text", "Step", { req: 1 }), F("hours", "number", "Hours", { req: 1, step: "any" }), F("notes", "area", "Notes"), F("sort_order", "number", "Order", { req: 1, step: "any" })] },
   story_versions: { one: "version", defaults: { status: "draft", sort_order: 100 }, fields: [
     F("name", "text", "Name", { req: 1 }), F("status", "select", "Status", { opts: ["current", "draft", "earlier", "idea"], req: 1 }), F("summary", "area", "What it is"), F("sort_order", "number", "Order", { req: 1 })] },
   fragments: { one: "fragment", defaults: { kind: "scene", sort_order: 100 }, fields: [
@@ -609,7 +628,7 @@ function buildNav() {
   if (isAdmin) $("#links").insertAdjacentHTML("beforeend", `<button class="out-btn" type="button" data-signout>Sign out</button>`);
 }
 function navCount(k) {
-  return { characters: D.characters, gods: D.gods, crowns: D.crowns, places: D.locations, timeline: D.events, chapters: D.chapters, drafts: D.versions, gallery: D.images, lore: D.notes }[k]?.length ?? "";
+  return { characters: D.characters, gods: D.gods, crowns: D.crowns, places: D.locations, timeline: D.events, chapters: D.chapters, drafts: D.versions, gallery: D.images, lore: D.notes, production: D.steps }[k]?.length ?? "";
 }
 function markNav() {
   document.querySelectorAll("[data-nav]").forEach((a) => (a.dataset.nav === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
@@ -683,7 +702,7 @@ document.addEventListener("click", async (e) => {
   if (ee) {
     const [table, id] = ee.dataset.edit.split(":");
     if (table === "site") return openPremiseEditor();
-    const row = { characters: D.characters, locations: D.locations, gods: D.gods, crowns: D.crowns, relationships: D.relationships, chapters: D.chapters, timeline_events: D.events, notes: D.notes, images: D.images, story_versions: D.versions, fragments: D.fragments }[table].find((r) => String(r.id) === id);
+    const row = { characters: D.characters, locations: D.locations, gods: D.gods, crowns: D.crowns, relationships: D.relationships, chapters: D.chapters, timeline_events: D.events, notes: D.notes, images: D.images, production_steps: D.steps, story_versions: D.versions, fragments: D.fragments }[table].find((r) => String(r.id) === id);
     if (row) openEditor(table, row);
     return;
   }
