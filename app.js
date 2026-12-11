@@ -117,6 +117,14 @@ async function checkAdmin() {
   try { isAdmin = (await get("admins", "select=user_id")).length > 0; } catch { isAdmin = false; }
 }
 
+// When a dialog opens, put focus on the dialog itself: otherwise the first button (Back) shows a focus ring.
+const _showModal = HTMLDialogElement.prototype.showModal;
+HTMLDialogElement.prototype.showModal = function () {
+  if (!this.hasAttribute("tabindex")) this.setAttribute("tabindex", "-1");
+  _showModal.call(this);
+  if (document.activeElement && document.activeElement !== this && document.activeElement.matches?.("button,a")) this.focus({ preventScroll: true });
+};
+
 /* ===================== Building blocks ===================== */
 const KIND_TONE = {
   god: ["var(--ink)", "#fff"],
@@ -376,7 +384,7 @@ function episodes() {
     const evs = D.events.filter((e) => e.chapter_id === ch.id).sort((x, y) => Number(x.sort_order) - Number(y.sort_order));
     const frs = D.frames.filter((f) => f.chapter_id === ch.id);
     return `<div class="wrap view-in"><header class="page-head"><div><h1 class="page-title">${esc(epLabel(ch.id))}</h1><p class="count">${plural(frs.length, "frame", "frames")}</p></div></header>
-      <span class="label">From the timeline</span>
+      ${lab("From the timeline")}
       <div class="ev-tags">${evs.map(evTag).join("") || `<span class="muted">No events in this episode yet.</span>`}</div>
       <div class="s-frames">${frs.map(frameCard).join("")}</div>
       ${isAdmin ? `<div class="s-add" id="s-add"><button class="btn primary" type="button" data-frame-add="${ch.id}">${ic("plus")} Add frame</button></div>` : frs.length ? "" : `<p class="muted" style="margin-top:32px">Nothing written yet.</p>`}</div>`;
@@ -393,8 +401,10 @@ function episodes() {
 const PAGES = { home, characters, gods, crowns, places, episodes, drafts, gallery, lore, production, updates };
 
 /* ===================== Character sheet ===================== */
+const LABEL_IC = { Class: "shield", From: "map-pin", "First appears": "flag", Summary: "file-text", Wants: "target", Flaw: "heart-broken", Personality: "mood-smile", Appearance: "eye", Backstory: "book", Secrets: "lock", "Where they live over time": "map-2", Relationships: "users", Gallery: "photo", "From the timeline": "timeline" };
+const lab = (t) => `<span class="label lab">${LABEL_IC[t] ? ic(LABEL_IC[t]) : ""}<span>${t}</span></span>`;
 function sheetHtml(c) {
-  const block = (title, text) => (text ? `<div class="block"><span class="label">${title}</span><p>${esc(text)}</p></div>` : "");
+  const block = (title, text) => (text ? `<div class="block">${lab(title)}<p>${esc(text)}</p></div>` : "");
   const imgs = D.images.filter((i) => i.character_id === c.id && safeUrl(i.url) && i.url !== c.portrait_url);
   const first = c.first_chapter_id ? D.chap[c.first_chapter_id] : null;
   const facts = [
@@ -406,7 +416,7 @@ function sheetHtml(c) {
   let relHtml;
   if (isAdmin) {
     const mine = D.relationships.filter((r) => r.from_id === c.id || r.to_id === c.id);
-    relHtml = `<div class="block"><div class="block-head"><span class="label">Relationships</span><button class="btn small" type="button" data-add-rel="${c.id}">${ic("plus")} Add</button></div><div class="rels">${mine.map((r) => {
+    relHtml = `<div class="block"><div class="block-head">${lab("Relationships")}<button class="btn small" type="button" data-add-rel="${c.id}">${ic("plus")} Add</button></div><div class="rels">${mine.map((r) => {
       const out = r.from_id === c.id;
       const o = D.char[out ? r.to_id : r.from_id];
       return o ? `<div class="relwrap"><button class="rel" type="button" data-open="${esc(o.slug)}">${dot(o)}<span class="name">${esc(o.name)}</span><span class="kinds"><span class="tag">${ic(out ? "arrow-right" : "arrow-left")}${label(r.kind)}</span></span>${r.description ? `<span class="why">${esc(r.description)}</span>` : ""}</button>${editBtn("relationships", r.id)}</div>` : "";
@@ -421,22 +431,22 @@ function sheetHtml(c) {
       e.kinds.add(r.kind);
       if (r.description) e.why.push(r.description);
     });
-    relHtml = rels.size ? `<div class="block"><span class="label">Relationships</span><div class="rels" style="margin-top:12px">${[...rels].map(([id, e]) => { const o = D.char[id]; return o ? `<button class="rel" type="button" data-open="${esc(o.slug)}">${dot(o)}<span class="name">${esc(o.name)}</span><span class="kinds">${[...e.kinds].map((k) => `<span class="tag">${label(k)}</span>`).join("")}</span>${e.why.length ? `<span class="why">${e.why.map(esc).join(" ")}</span>` : ""}</button>` : ""; }).join("")}</div></div>` : "";
+    relHtml = rels.size ? `<div class="block">${lab("Relationships")}<div class="rels" style="margin-top:12px">${[...rels].map(([id, e]) => { const o = D.char[id]; return o ? `<button class="rel" type="button" data-open="${esc(o.slug)}">${dot(o)}<span class="name">${esc(o.name)}</span><span class="kinds">${[...e.kinds].map((k) => `<span class="tag">${label(k)}</span>`).join("")}</span>${e.why.length ? `<span class="why">${e.why.map(esc).join(" ")}</span>` : ""}</button>` : ""; }).join("")}</div></div>` : "";
   }
 
   const gallery = isAdmin || imgs.length
-    ? `<div class="block"><div class="block-head"><span class="label">Gallery</span>${isAdmin ? `<button class="btn small" type="button" data-add-img="${c.id}">${ic("photo")} Add image</button><input type="file" accept="image/*" hidden data-gallery-file="${c.id}">` : ""}</div>${imgs.length ? `<div class="gallery">${imgs.map((i) => `<figure><img src="${safeUrl(i.url)}" alt="${esc(i.title || c.name)}" loading="lazy">${isAdmin ? `<button class="edit-btn" type="button" data-del-img="${i.id}" aria-label="Delete image">${ic("trash")}</button>` : ""}</figure>`).join("")}</div>` : ""}</div>`
+    ? `<div class="block"><div class="block-head">${lab("Gallery")}${isAdmin ? `<button class="btn small" type="button" data-add-img="${c.id}">${ic("photo")} Add image</button><input type="file" accept="image/*" hidden data-gallery-file="${c.id}">` : ""}</div>${imgs.length ? `<div class="gallery">${imgs.map((i) => `<figure><img src="${safeUrl(i.url)}" alt="${esc(i.title || c.name)}" loading="lazy">${isAdmin ? `<button class="edit-btn" type="button" data-del-img="${i.id}" aria-label="Delete image">${ic("trash")}</button>` : ""}</figure>`).join("")}</div>` : ""}</div>`
     : "";
 
   const stays = D.cplaces.filter((r) => r.character_id === c.id).sort((x, y) => rankOf(x.from_chapter_id) - rankOf(y.from_chapter_id));
   const staysHtml = isAdmin || stays.length
-    ? `<div class="block"><div class="block-head"><span class="label">Where they live over time</span>${isAdmin ? `<button class="btn small" type="button" data-add-cplace="${c.id}">${ic("plus")} Add</button>` : ""}</div><div class="stays">${c.home_id && D.loc[c.home_id] ? `<div class="stay"><span class="tag">Start</span><span>${esc(D.loc[c.home_id].name)}</span></div>` : ""}${stays.map((r) => `<div class="stay"><span class="tag">${r.from_chapter_id ? esc(epLabel(r.from_chapter_id).split(" · ")[0]) : "Start"}</span><span>${esc(D.loc[r.location_id]?.name || "")}${r.role ? ` <em>${esc(r.role)}</em>` : ""}</span>${editBtn("character_places", r.id, "inline")}</div>`).join("")}</div></div>`
+    ? `<div class="block"><div class="block-head">${lab("Where they live over time")}${isAdmin ? `<button class="btn small" type="button" data-add-cplace="${c.id}">${ic("plus")} Add</button>` : ""}</div><div class="stays">${c.home_id && D.loc[c.home_id] ? `<div class="stay"><span class="tag">Start</span><span>${esc(D.loc[c.home_id].name)}</span></div>` : ""}${stays.map((r) => `<div class="stay"><span class="tag">${r.from_chapter_id ? esc(epLabel(r.from_chapter_id).split(" · ")[0]) : "Start"}</span><span>${esc(D.loc[r.location_id]?.name || "")}${r.role ? ` <em>${esc(r.role)}</em>` : ""}</span>${editBtn("character_places", r.id, "inline")}</div>`).join("")}</div></div>`
     : "";
   return `${isAdmin ? `<button class="iconbtn sheet-edit" type="button" data-edit="characters:${c.id}" aria-label="Edit character">${ic("pencil")}</button>` : ""}
     <div class="sheet-art" style="${toneStyle(c)}">${photo(c) || `<b>${initial(c)}</b>`}</div>
     <div class="sheet-main">
       <div>${tags(c)}<h2 id="sheet-title">${esc(c.name)}</h2>${c.role || c.alias ? `<p class="role">${esc([c.role, c.alias && `also known as ${c.alias}`].filter(Boolean).join(" · "))}</p>` : ""}</div>
-      ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div><span class="label">${k}</span><p>${esc(v)}</p></div>`).join("")}</div>` : ""}
+      ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div>${lab(k)}<p>${esc(v)}</p></div>`).join("")}</div>` : ""}
       ${block("Summary", c.summary)}${block("Wants", c.goal)}${block("Flaw", c.flaw)}${block("Personality", c.personality)}${block("Appearance", c.appearance)}${block("Backstory", c.backstory)}${block("Secrets", c.secrets)}
       ${staysHtml}${relHtml}${gallery}
     </div>`;
@@ -679,6 +689,7 @@ async function saveEditor(form) {
 
 /* ===================== Router + shell ===================== */
 const sheet = $("#sheet");
+$("#sheet-body").addEventListener("scroll", (e) => sheet.classList.toggle("scrolled", e.target.scrollTop > 30), { passive: true });
 const viewer = $("#viewer");
 const view = $("#view");
 const hooks = window.PAGE_HOOKS || {};

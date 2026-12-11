@@ -8,7 +8,7 @@
    Layout idea: a personal workspace. White page, one centered column, huge breathing room;
    colour lives only in tiles, tags and highlights. Icons are always Tabler (icons/). */
 :root{
-  --bg:#fff; --ink:#000; --glass:rgba(255,255,255,.92); --glow:#f1edff; --dot:#e6e1f2; --exiled:#efeaff; --danger-bg:#f7ecec; --muted:#6f6b86; --line:#e7e3f1; --soft:#f6f4fb; --hover:#ece8f6;
+  --bg:#fff; --ink:#000; --glass:rgba(255,255,255,.92); --halo:drop-shadow(0 0 5px #fff) drop-shadow(0 0 10px #fff); --glow:#f1edff; --dot:#e6e1f2; --exiled:#efeaff; --danger-bg:#f7ecec; --muted:#6f6b86; --line:#e7e3f1; --soft:#f6f4fb; --hover:#ece8f6;
   --accent:#383764; --accent-soft:#eceaf8; --accent-ink:#383764;
   --violet:#b5a7ff; /* tiny accents: focus ring, switch, glow */
   --danger:#8f2f2f;
@@ -82,9 +82,8 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .tag.solved,.tag.public{background:var(--accent-soft);color:var(--accent-ink)}
 .tag.private{background:var(--line);color:var(--muted)}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
-.edit-btn{position:absolute;right:14px;top:14px;z-index:2;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--glass);box-shadow:0 4px 16px -6px rgba(27,25,23,.35);transition:transform .35s var(--ease),background .2s,color .2s}
-.edit-btn:hover{transform:scale(1.1);background:var(--accent);color:#fff}
-.edit-btn:active{transform:scale(.92)}
+.edit-btn{position:absolute;right:14px;top:14px;z-index:2;display:grid;place-items:center;width:40px;height:40px;border-radius:0;background:none;box-shadow:none;filter:var(--halo);transition:opacity .25s}
+.edit-btn:hover{opacity:.6}
 
 /* ===== Home ===== */
 .home-title{font-size:clamp(2.4rem,10.5vw,5.4rem);line-height:.98;letter-spacing:.02em}
@@ -251,11 +250,11 @@ dialog::backdrop{background:rgba(27,25,23,.38);backdrop-filter:blur(8px);-webkit
 @media (min-width:760px){dialog{margin:auto;width:min(760px,92vw);max-height:88dvh;border-radius:var(--r)}}
 #sheet-body,#ed-body,#viewer figure{max-height:92dvh;overflow:auto;overscroll-behavior:contain}
 @media (min-width:760px){#sheet-body,#ed-body{max-height:88dvh}}
-.close{position:absolute;right:16px;top:16px;z-index:3;display:grid;place-items:center;width:44px;height:44px;border-radius:0;background:none;box-shadow:none;transition:transform .4s var(--ease),opacity .2s}
+.close{filter:var(--halo);position:absolute;right:16px;top:16px;z-index:3;display:grid;place-items:center;width:44px;height:44px;border-radius:0;background:none;box-shadow:none;transition:transform .4s var(--ease),opacity .2s}
 .close:hover{transform:rotate(90deg) scale(1.1);opacity:.7}
 .close:active{transform:scale(.9)}
-.sheet-edit{position:absolute;right:68px;top:16px;z-index:3;width:44px;height:44px;box-shadow:0 4px 18px -6px rgba(27,25,23,.4);background:var(--glass)}
-.sheet-edit:hover{background:var(--accent);color:#fff}
+.sheet-edit{position:absolute;right:68px;top:16px;z-index:3;width:44px;height:44px;box-shadow:none;background:none;border-radius:0;filter:var(--halo)}
+.sheet-edit:hover{background:none;opacity:.6}
 .sheet-art{position:relative;display:grid;place-items:center;aspect-ratio:16/10;background:var(--tone);color:var(--tone-ink);overflow:hidden}
 .sheet-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sheet-art b{font-family:var(--display);font-weight:500;font-size:clamp(5rem,22vw,9rem);letter-spacing:.02em}
@@ -275,14 +274,14 @@ dialog::backdrop{background:rgba(27,25,23,.38);backdrop-filter:blur(8px);-webkit
 .rel .kinds{display:flex;flex-wrap:wrap;gap:6px}
 .rel .why{color:var(--muted);font-size:15px;line-height:1.5}
 .relwrap{position:relative}
-.relwrap .edit-btn{right:10px;top:50%;margin-top:-18px;width:36px;height:36px;background:var(--bg)}
+.relwrap .edit-btn{right:10px;top:50%;margin-top:-18px;width:36px;height:36px}
 .relwrap .rel{padding-right:56px}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
 .gallery figure{position:relative}
 .gallery img{width:100%;border-radius:var(--r);transition:transform .4s var(--ease)}
 .gallery img:hover{transform:scale(1.04)}
 .gallery .edit-btn{right:6px;top:6px;width:34px;height:34px}
-.gallery .edit-btn:hover{background:var(--danger)}
+.gallery .edit-btn:hover{color:var(--danger);opacity:1}
 
 /* ===== Forms ===== */
 .form{display:grid;gap:22px;padding:clamp(24px,5vw,40px);padding-top:72px}
@@ -368,7 +367,7 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:48px;backgrou
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#0e0d16; --ink:#f3f1fb; --muted:#a29fbb; --line:#2a2841; --soft:#181725; --hover:#232136;
-    --glass:rgba(14,13,22,.9); --glow:#1d1a38; --dot:#252338; --exiled:#25224a; --danger-bg:#2a1616;
+    --glass:rgba(14,13,22,.9); --halo:drop-shadow(0 0 5px #0e0d16) drop-shadow(0 0 10px #0e0d16); --glow:#1d1a38; --dot:#252338; --exiled:#25224a; --danger-bg:#2a1616;
     --accent:#5a58b0; --accent-soft:#25234a; --accent-ink:#b5a7ff; --danger:#ff8a8d;
     --blue:#4a4893; --red:#7a2f30; --gold:#7a7140; --green:#3a6b54; --rail:#1c1a2e; --grey:#8f8da3;
   }
