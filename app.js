@@ -139,7 +139,7 @@ const photo = (c) => { const u = safeUrl(c.portrait_url || D.images.find((i) => 
 const dot = (c) => `<span class="dot" style="${toneStyle(c)}">${photo(c) || initial(c)}</span>`;
 const tags = (c) => {
   const out = [];
-  if (c.kind) out.push(`<span class="tag ${c.kind === "god" ? "god" : ""}">${label(c.kind)}</span>`);
+  if (c.kind) out.push(`<span class="tag ${c.kind === "god" ? "is-god" : ""}">${label(c.kind)}</span>`);
   if (c.status && c.status !== "alive") out.push(`<span class="tag ${esc(c.status)}">${label(c.status)}</span>`);
   return out.length ? `<div class="tags">${out.join("")}</div>` : "";
 };

@@ -76,7 +76,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .chip.on{background:var(--ink);color:var(--bg)}
 .tag{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:var(--rs);font-size:13px;line-height:1.5;background:var(--soft);color:var(--muted);text-transform:capitalize}
 .tag .ti{width:14px;height:14px}
-.tag.god{background:var(--ink);color:var(--bg)}
+.tag.is-god{background:var(--ink);color:var(--bg)}
 .tag.dead{background:var(--line);color:var(--muted)}
 .tag.exiled{background:var(--exiled);color:var(--accent)}
 .tag.solved,.tag.public{background:var(--accent-soft);color:var(--accent-ink)}
