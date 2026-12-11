@@ -5,19 +5,13 @@ const SUPABASE_URL = "https://nzqkcnatjucamtpkrjml.supabase.co";
 const SUPABASE_KEY = "sb_publishable_55qpezHAtmhYlrlJLA45wQ__adoQnsP";
 const BUCKET = "story-images";
 
+// Only these are shown on the site. The other pages (gods, crowns, places, drafts, gallery, lore, production, updates)
+// still exist in the code and the database for Claude's reference, but are not reachable from the front end.
 const SECTIONS = [
   ["map", "Map", "map-2"],
   ["timeline", "Timeline", "timeline"],
   ["episodes", "Episodes", "script"],
   ["characters", "Characters", "users"],
-  ["gods", "Gods", "sun"],
-  ["crowns", "Crowns", "crown"],
-  ["places", "Places", "map-pin"],
-  ["drafts", "Drafts", "git-fork"],
-  ["gallery", "Gallery", "photo"],
-  ["lore", "Lore", "bookmarks"],
-  ["production", "Production", "hourglass"],
-  ["updates", "Updates", "history"],
 ];
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -156,32 +150,18 @@ const ago = (iso) => {
 
 /* ===================== Pages ===================== */
 function home() {
-  const counts = {
-    characters: plural(D.characters.length, "character", "characters"),
-    gods: plural(D.gods.length, "god", "gods"),
-    crowns: plural(D.crowns.length, "crown", "crowns"),
-    places: plural(D.locations.length, "place", "places"),
-    drafts: plural(D.versions.length, "version", "versions"),
-    gallery: plural(D.images.length, "image", "images"),
-    lore: plural(D.notes.length, "note", "notes"),
-    episodes: plural(D.chapters.length, "episode", "episodes"),
-  };
   const big = [
     ["map", "Map", "map-2", "blue", "The world, country by country"],
     ["timeline", "Timeline", "timeline", "red", plural(D.events.length, "event", "events")],
+    ["episodes", "Episodes", "script", "blue", plural(D.chapters.length, "episode", "episodes")],
     ["characters", "Characters", "users", "yellow", plural(D.characters.length, "character", "characters")],
   ];
-  const bigHtml = big.map(([k, n, icon, c, sub], i) => `<a class="mm-tile evg" data-c="${c}" href="#${k}" style="--i:${i}"><span class="mm-lab">${ic(icon)}<b>${n}</b></span><span class="mm-arm"></span><small>${sub}</small></a>`).join("");
-  const rest = SECTIONS.filter(([k]) => !["map", "timeline", "characters"].includes(k)).map(([k, n, icon], i) => `<a class="mm-link" href="#${k}" style="--i:${i + 3}">${ic(icon)}<span>${n}</span><small>${counts[k] ?? ""}</small></a>`).join("");
-  const open_ = D.notes.filter((n) => (n.category === "todo" || n.category === "mystery") && n.status === "open").slice(0, 6);
-  const todo = open_.length ? `<h2 class="section-title">Open questions</h2><div class="list">${open_.map((n) => `<a class="item" href="#lore">${ic(n.category === "todo" ? "list-check" : "help-circle")}<span class="grow"><h3>${esc(n.title)}</h3>${n.body ? `<p>${esc(n.body)}</p>` : ""}</span></a>`).join("")}</div>` : "";
+  const bigHtml = big.map(([k, n, icon, c, sub], i) => `<a class="mm-tile evg" data-c="${c}" href="#${k}" style="--i:${i}"><span class="mm-arm"></span><span class="mm-lab">${ic(icon)}<b>${n}</b></span><small>${sub}</small></a>`).join("");
   return `<div class="wrap view-in">
     <header class="home-head"><h1 class="home-title"><span>Crown</span><span>Nemesis</span></h1>${editBtn("site", "premise")}</header>
     ${D.set.premise ? `<p class="premise">${esc(D.set.premise)}</p>` : isAdmin ? `<p class="premise">Add a short summary of the story with the pencil.</p>` : ""}
     <div class="mm-big">${bigHtml}</div>
-    <nav class="mm-links" aria-label="More">${rest}</nav>
-    ${todo}
-    <div class="mm-foot">${isAdmin ? `<button class="btn" type="button" data-signout>${ic("logout")} Sign out</button>` : session ? `<button class="btn" type="button" data-signout>${ic("logout")} Sign out</button>` : `<button class="btn" type="button" id="acct2">${ic("login")} Sign in</button>`}</div>
+    <div class="mm-foot">${session ? `<button class="btn" type="button" data-signout>${ic("logout")} Sign out</button>` : `<button class="btn" type="button" id="acct2">${ic("login")} Sign in</button>`}</div>
   </div>`;
 }
 

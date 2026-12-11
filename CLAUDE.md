@@ -71,6 +71,8 @@ Collapsed episodes are remembered in localStorage `cn_collapsed`. Phone (<760px)
 Map: `map_versions` (image + "as of episode"), `map_pins` (x,y in % of image), `location_versions` (a place's name/ruler/summary from an episode on),
 `character_places` (where a character lives from an episode on). Characters page has search + class/place filters (`characters.class`).
 Editing is admin-only and happens on the site (right-click / long-press on the timeline; pencil buttons elsewhere).
+**Front end only shows Map, Timeline, Episodes, Characters** (Jared asked to hide gods, crowns, places, drafts, gallery, lore, production, updates and the open-questions list; their code/tables stay for reference, `SECTIONS` in app.js controls what is reachable).
+Script colours: description = grey, dialogue (hyphen lines) = black with a light-blue bar, (tone) = grey italic.
 **Episodes page** (`#episodes`, `#episodes/ep-<chapter id>`): the script. Each episode shows its timeline events as colour tags and its frames (`script_frames`: chapter_id, body, sort_order).
 Frame text format: lines starting with `-` = dialogue (blue `--blue-d`), `(…)` = tone (grey italic `--grey`), anything else = description (black); character names become links to their sheet.
 **Back button**: `navStack` in app.js; top-left Back (and inside the character sheet) goes to the previous place.
