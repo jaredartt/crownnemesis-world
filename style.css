@@ -251,8 +251,8 @@ dialog::backdrop{background:rgba(27,25,23,.38);backdrop-filter:blur(8px);-webkit
 @media (min-width:760px){dialog{margin:auto;width:min(760px,92vw);max-height:88dvh;border-radius:var(--r)}}
 #sheet-body,#ed-body,#viewer figure{max-height:92dvh;overflow:auto;overscroll-behavior:contain}
 @media (min-width:760px){#sheet-body,#ed-body{max-height:88dvh}}
-.close{position:absolute;right:16px;top:16px;z-index:3;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 4px 18px -6px rgba(27,25,23,.4);transition:transform .4s var(--ease),background .2s}
-.close:hover{transform:rotate(90deg) scale(1.08);background:#fff}
+.close{position:absolute;right:16px;top:16px;z-index:3;display:grid;place-items:center;width:44px;height:44px;border-radius:0;background:none;box-shadow:none;transition:transform .4s var(--ease),opacity .2s}
+.close:hover{transform:rotate(90deg) scale(1.1);opacity:.7}
 .close:active{transform:scale(.9)}
 .sheet-edit{position:absolute;right:68px;top:16px;z-index:3;width:44px;height:44px;box-shadow:0 4px 18px -6px rgba(27,25,23,.4);background:rgba(255,255,255,.92)}
 .sheet-edit:hover{background:var(--accent);color:#fff}

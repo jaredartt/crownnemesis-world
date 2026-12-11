@@ -468,7 +468,7 @@ const SCHEMA = {
   chapters: { one: "chapter", defaults: { season: 1, status: "planned" }, fields: [
     F("season", "number", "Season", { req: 1 }), F("number", "number", "Chapter number", { req: 1 }), F("title", "text", "Title", { req: 1 }), F("summary", "area", "Summary"), F("status", "select", "Status", { opts: OPT.chstatus, req: 1 }), F("location_id", "ref", "Set in", { ref: "locations" }), F("published_url", "text", "Link where it is published"), F("cover_url", "image", "Cover", { folder: "chapters" }), F("notes", "area", "Notes"), F("cast", "cast", "Cast")] },
   timeline_events: { one: "event", defaults: { color: "blue" }, fields: [
-    F("title", "text", "Title", { req: 1 }), F("icon", "icon", "Icon"), F("color", "select", "Colour", { opts: ["blue", "red", "yellow"], names: { blue: "Blue · calm", red: "Red · something big happens", yellow: "Yellow · something ends", }, req: 1 }), F("description", "area", "Short description"), F("ecast", "cast", "Characters"),
+    F("title", "text", "Title", { req: 1 }), F("icon", "icon", "Icon"), F("color", "category", "Category", { opts: ["red", "blue", "yellow"], names: { blue: "Calm", red: "Something big happens", yellow: "Something ends" }, req: 1 }), F("description", "area", "Description"), F("ecast", "cast", "Characters"),
     F("location_id", "ref", "Where", { ref: "locations" }), F("chapter_id", "ref", "Episode", { ref: "chapters" }), F("when_label", "text", "When (optional)"), F("sort_order", "hidden", "", { step: "any" }), F("lift", "hidden", "", { step: "any" })] },
   map_versions: { one: "map", defaults: { sort_order: 10 }, fields: [
     F("name", "text", "Name", { req: 1 }), F("image_url", "image", "Map image", { folder: "maps", req: 1 }), F("from_chapter_id", "ref", "Shows the world as of", { ref: "chapters" }), F("note", "area", "What changed"), F("sort_order", "number", "Order", { req: 1, step: "any" })] },
@@ -523,6 +523,10 @@ function fieldHtml(f, v, defaults) {
   if (f.t === "image") {
     const u = safeUrl(v);
     return `<div class="field"><span class="label">${esc(f.l)}</span><div class="imgfield" data-img-field="${f.k}" data-folder="${f.folder}"><span class="thumb">${u ? `<img src="${u}" alt="">` : ic("photo")}</span><div class="row"><button class="btn small" type="button" data-upload>${ic("upload")} ${u ? "Replace" : "Upload"}</button><button class="btn small ghost" type="button" data-clear-img ${u ? "" : "hidden"}>${ic("trash")} Remove</button></div><input type="hidden" name="${f.k}" value="${esc(v ?? "")}"><input type="file" accept="image/*" hidden></div></div>`;
+  }
+  if (f.t === "category") {
+    const cur = f.opts.includes(v) ? v : f.opts[0];
+    return `<div class="field"><span class="label">${esc(f.l)}</span><div class="cats" role="radiogroup">${f.opts.map((o) => `<label class="cat evg" data-c="${o}"><input type="radio" name="${f.k}" value="${o}" ${o === cur ? "checked" : ""}><i></i><span>${esc(f.names[o])}</span></label>`).join("")}</div></div>`;
   }
   if (f.t === "icon") {
     const name = /^[a-z0-9-]+$/.test(v || "") ? v : "";
