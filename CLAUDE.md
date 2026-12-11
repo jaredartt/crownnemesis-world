@@ -26,7 +26,7 @@ Read `notes` where `category='meta'` too (how Jared likes to work). Then answer 
   no "working idea", "TBD" or "name may change" remarks. Put those in private `notes` instead.
   Use `apply_migration` for schema changes (keep RLS on, SELECT-only policy for anon, no write policies).
 - **Jared edits from the site itself.** The site is his personal workspace (not for readers): `#setup` creates his account,
-  the lock icon in the header signs in, then pencil/add/delete controls appear on every page and in character sheets;
+  the "Sign in" button (top-right, becomes "Sign out") signs in, then pencil/add/delete controls appear on every page and in character sheets;
   images upload from the browser to the public Storage bucket `story-images`. Write access = RLS policies that check
   `exists(select 1 from public.admins where user_id = (select auth.uid()))`. After Jared creates his account at `#setup`
   and says "done": confirm the email in `auth.users` if needed and insert his `user_id` into `public.admins`.

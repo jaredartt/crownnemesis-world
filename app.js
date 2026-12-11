@@ -161,7 +161,6 @@ function home() {
     <header class="home-head"><h1 class="home-title"><span>Crown</span><span>Nemesis</span></h1>${editBtn("site", "premise")}</header>
     ${D.set.premise ? `<p class="premise">${esc(D.set.premise)}</p>` : isAdmin ? `<p class="premise">Add a short summary of the story with the pencil.</p>` : ""}
     <div class="mm-big">${bigHtml}</div>
-    <div class="mm-foot">${session ? `<button class="btn" type="button" data-signout>${ic("logout")} Sign out</button>` : `<button class="btn" type="button" id="acct2">${ic("login")} Sign in</button>`}</div>
   </div>`;
 }
 
@@ -672,9 +671,9 @@ const NAV = [["home", "Main menu"], ...SECTIONS.map(([k, n]) => [k, n])];
 
 function setAcct() {
   const b = $("#acct");
-  b.innerHTML = ic(isAdmin ? "user-check" : session ? "user" : "lock");
-  b.setAttribute("aria-label", isAdmin ? "Account (editing on)" : session ? "Account" : "Sign in");
-  b.classList.toggle("on", isAdmin);
+  b.innerHTML = session ? `${ic("logout")}<span>Sign out</span>` : `${ic("login")}<span>Sign in</span>`;
+  b.toggleAttribute("data-signout", !!session);
+  b.setAttribute("aria-label", session ? "Sign out" : "Sign in");
 }
 function renderSection() {
   if (mounted) { try { mounted.unmount?.(); } catch (e) { console.error(e); } mounted = null; }
@@ -753,8 +752,7 @@ document.addEventListener("click", async (e) => {
   }
   if (t.closest("#close") || t === sheet) { sheet.close(); return; }
   if (t.closest("#ed-close") || t === editor || t.closest("[data-ed-cancel]")) { editor.close(); return; }
-  if (t.closest("#acct")) { openAuth(); return; }
-  if (t.closest("#acct2")) { openAuth(); return; }
+  if (t.closest("#acct") && !session) { openAuth(); return; }
   const acp = t.closest("[data-add-cplace]");
   if (acp) { openEditor("character_places", null, { character_id: Number(acp.dataset.addCplace) }); return; }
 

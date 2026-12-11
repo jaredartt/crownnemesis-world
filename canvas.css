@@ -220,3 +220,9 @@ button.mm{font-family:var(--display)}
 .s-add{margin-top:24px}
 .s-add .s-edit{margin-top:0;border-color:var(--violet)}
 .mm-tile .mm-lab{font-size:clamp(17px,1.9vw,22px)}@media (max-width:759px){.mm-tile .mm-lab{font-size:22px}}
+
+/* sign in / out, top right */
+.top-btn{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 18px;background:#fff;border:1px solid var(--line);font:400 15px var(--body);color:#000;transition:background .3s,border-color .3s,transform .4s var(--e)}
+.top-btn .ti{width:18px;height:18px}
+.top-btn:hover{background:var(--soft);border-color:var(--violet)}
+.top-btn:active{transform:scale(.95)}
