@@ -1,6 +1,6 @@
 // Map of Terrestria: uploaded map images, one per moment of the story ("as of episode N"), with a pin for every country.
 // Tap a country to see who lives there at that moment. Places and people can change from episode to episode.
-const MP = { vp: null, cur: null, sel: null, placing: null, press: null, size: null };
+const MP = { vp: null, cur: null, sel: null, placing: null, press: null, size: null, focus: null };
 
 const rankOf = (chId) => (chId ? Number(episodeRank(chId)) || 0 : 0);
 const mpVersions = () => D.maps.slice().sort((a, b) => Number(a.sort_order) - Number(b.sort_order) || a.id - b.id);
@@ -22,6 +22,27 @@ function inside(locId) {
   let grew = true;
   while (grew) { grew = false; for (const l of D.locations) if (l.parent_id && out.has(l.parent_id) && !out.has(l.id)) { out.add(l.id); grew = true; } }
   return out;
+}
+
+// From a place chip (e.g. on a timeline event): open the map version that shows it, centred on its pin.
+function goToPlace(locId, chapterId) {
+  const rank = rankOf(chapterId);
+  const withPin = mpVersions().filter((m) => D.pins.some((p) => p.map_id === m.id && p.location_id === locId));
+  const v = withPin.filter((m) => rankOf(m.from_chapter_id) <= rank).pop() || withPin[0];
+  if (v) MP.cur = v.id;
+  MP.focus = locId;
+  if (!v) toast("That place isn't pinned on the map yet.", true);
+  if (location.hash === "#map") renderSection(); else location.hash = "#map";
+}
+function mpFocus() {
+  const id = MP.focus; MP.focus = null;
+  const pin = id && D.pins.find((p) => p.map_id === mpCur()?.id && p.location_id === id);
+  if (!pin || !MP.size) return false;
+  const r = MP.vp.rect(), phone = innerWidth < 760, k = clamp(Math.max((MP.fitK || MP.vp.k) * 2.2, 0.7), MP.vp.min, 1.4);
+  const x = pin.x / 100 * MP.size.w, y = pin.y / 100 * MP.size.h;
+  MP.vp.animateTo((phone ? r.width : r.width - 400) / 2 - x * k, r.height * (phone ? 0.26 : 0.5) - y * k, k, 1100);
+  mpSelect(id);
+  return true;
 }
 
 function mapPage() {
@@ -63,11 +84,13 @@ function mpReady(img) {
   img.classList.add("in");
   mpPins();
   mpFit(true);
+  if (MP.focus) setTimeout(mpFocus, 250);
 }
 function mpFit(first) {
   if (!MP.size) return;
   const r = MP.vp.rect(), pad = innerWidth < 760 ? 24 : 110;
   const k = clamp(Math.min((r.width - pad * 2) / MP.size.w, (r.height - pad * 2 - 40) / MP.size.h), MP.vp.min, 1.2);
+  MP.fitK = k;
   const x = (r.width - MP.size.w * k) / 2, y = (r.height - MP.size.h * k) / 2 + 24;
   if (first) { MP.vp.set(x, y + 30, k * 0.94); MP.vp.animateTo(x, y, k, 1000); } else MP.vp.animateTo(x, y, k, 800);
 }

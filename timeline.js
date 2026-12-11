@@ -6,6 +6,9 @@ TL.collapsed = new Set(JSON.parse(localStorage.getItem("cn_collapsed") || "[]"))
 const COLORS = { blue: "Calm", red: "Something big happens", yellow: "Something ends" };
 
 const tlV = () => TL.orient === "v";
+const TL_COL = 36;      // phone: distance from the line to the labels
+const TL_BAND = 46;     // phone: width of the episode band on the left of the line
+const tlBlockC = (a) => (tlV() ? { x: 22 + 75, y: a } : tlXY(a, 0)); // where a collapsed episode sits
 const tlXY = (a, c) => (tlV() ? { x: -c, y: a } : { x: a, y: -c });
 const tlAC = (x, y) => (tlV() ? { a: y, c: -x } : { a: x, c: -y });
 const tlOrdered = () => D.events.slice().sort((p, q) => Number(p.sort_order) - Number(q.sort_order) || p.id - q.id);
@@ -80,16 +83,16 @@ function tlOnView(vp) {
 function tlInitialView() {
   const L = TL.L, vp = TL.vp, r = vp.rect();
   const first = L && L.items.length ? L.items[0].a - L.items[0].len / 2 - (L.frames[0]?.pad || 0) : 0;
-  const k = tlV() ? 0.9 : 1;
-  if (tlV()) vp.set(r.width * 0.5, 120 - first * k + 40, k);
+  const k = tlV() ? 1.05 : 1, lx = 12 + (TL_BAND + 2) * k;
+  if (tlV()) vp.set(lx, 120 - first * k + 40, k);
   else vp.set(-40 - first, r.height * 0.58, k);
-  if (tlV()) vp.animateTo(r.width * 0.52, 110 - first * k, k, 900);
+  if (tlV()) vp.animateTo(lx, 110 - first * k, k, 900);
   else vp.animateTo(110 - first, r.height * 0.56, k, 900);
 }
 function tlFit() {
   const L = TL.L, vp = TL.vp; if (!L || !L.items.length) return;
   const r = vp.rect(), a0 = L.extent[0] - 120, a1 = L.extent[1] + 120;
-  if (tlV()) { const k = clamp(r.height / (a1 - a0), vp.min, 1); vp.animateTo(r.width * 0.52, -a0 * k + 20, k, 900); }
+  if (tlV()) { const k = clamp(r.height / (a1 - a0), vp.min, 1); vp.animateTo(12 + (TL_BAND + 2) * k, -a0 * k + 20, k, 900); }
   else { const k = clamp(r.width / (a1 - a0), vp.min, 1); vp.animateTo(-a0 * k, r.height * 0.56, k, 900); }
 }
 
@@ -107,9 +110,9 @@ function tlItems(over) {
     const g = ev.chapter_id && D.chap[ev.chapter_id] ? ev.chapter_id : null;
     const m = TL.meas.get(ev.id) || { w: 160, h: 48 };
     const lift = Number(ev.lift) || 110;
-    const side = lift < 0 ? -1 : 1;
+    let side = lift < 0 ? -1 : 1;
     let abs = Math.max(28, Math.abs(lift));
-    if (V) abs = 28 + (abs - 28) * 0.4;
+    if (V) { side = -1; abs = TL_COL; } // phone: the line is on the left and every event hangs on its right
     const len = V ? m.h : m.w, thick = V ? 156 : 57;
     if (g && TL.collapsed.has(g)) {
       const last = items[items.length - 1];
@@ -117,7 +120,7 @@ function tlItems(over) {
       items.push({ kind: "blk", group: g, evs: [ev], len: V ? 150 : 168, thick: V ? 44 : 57, padB: 0, padA: 0, bands: [{ s: 1, c0: 0, c1: (V ? 44 : 57) / 2 }, { s: -1, c0: 0, c1: (V ? 44 : 57) / 2 }] });
       continue;
     }
-    items.push({ kind: "ev", ev, group: g, len, thick, side, abs, padB: g ? (V ? 70 : 56) : 0, padA: g ? (V ? 26 : 56) : 0, bands: [{ s: side, c0: abs, c1: abs + thick }] });
+    items.push({ kind: "ev", ev, group: g, len, thick, side, abs, padB: g ? (V ? 22 : 56) : 0, padA: g ? (V ? 22 : 56) : 0, bands: [{ s: side, c0: abs, c1: abs + thick }] });
   }
   return items;
 }
@@ -153,8 +156,8 @@ function tlLayout(items) {
     f.pad = f.items[0].padB;
     const need = Math.max(0, ...f.items.filter((i) => i.side > 0).map((i) => i.abs + i.thick)) + (V ? 28 : HDR + 28);
     const stored = Number(D.chap[f.ep]?.frame_h) || 0;
-    f.need = Math.max(need, V ? 170 : HDR + 150);
-    f.H = Math.max(stored, f.need);
+    f.need = V ? TL_BAND : Math.max(need, HDR + 150);
+    f.H = V ? TL_BAND : Math.max(stored, f.need);
     const below = Math.max(0, ...f.items.filter((i) => i.side < 0).map((i) => i.abs + i.thick));
     f.B = below ? below + 28 : 0; // the frame also reaches under the line when some of its events sit there
   }
@@ -179,7 +182,8 @@ function tlBounds(L) {
   }
   for (const f of L.frames) if (!f.collapsed) { up = Math.max(up, f.H); dn = Math.max(dn, f.B || 0); }
   const ma = (V ? r.height : r.width) * 0.6 + 100, mc = (V ? r.width : r.height) * 0.7 + 60;
-  const p = tlXY(a0 - ma, up + mc), q = tlXY(a1 + ma, -(dn + mc));
+  const mUp = V ? 20 : mc, mDn = V ? r.width * 0.25 : mc;
+  const p = tlXY(a0 - ma, up + mUp), q = tlXY(a1 + ma, -(dn + mDn));
   TL.bounds = { x0: Math.min(p.x, q.x), x1: Math.max(p.x, q.x), y0: Math.min(p.y, q.y), y1: Math.max(p.y, q.y) };
 }
 
@@ -226,10 +230,10 @@ function tlRender() {
     n.g.classList.toggle("sel", TL.sel.has(id));
     n.g.classList.toggle("dragging", id === dragId);
     if (p.hidden) {
-      const c = tlXY(p.a, 0);
+      const c = tlBlockC(p.a), l0 = tlXY(p.a, 0);
       n.lab.style.transform = `translate(${c.x - lw / 2}px,${c.y - lh / 2}px) scale(.4)`;
-      n.arm.style.transform = `translate(${c.x - 20}px,${c.y}px)`; n.arm.style.height = "0px";
-      n.mk.style.transform = `translate(${c.x - 8}px,${c.y - 12}px) scale(.4)`;
+      n.arm.style.transform = `translate(${l0.x - 20}px,${l0.y}px)`; n.arm.style.height = "0px";
+      n.mk.style.transform = `translate(${l0.x - 8}px,${l0.y - 12}px) scale(.4)`;
       continue;
     }
     const side = p.side, abs = p.abs;
@@ -274,7 +278,7 @@ function tlFrames(L) {
     n.el.dataset.fr = f.ep;
     n.el.setAttribute("aria-expanded", String(!f.collapsed));
     if (f.collapsed) {
-      const w = V ? 150 : 168, h = V ? 44 : 57, c = tlXY(f.a, 0);
+      const w = V ? 150 : 168, h = V ? 44 : 57, c = tlBlockC(f.a);
       n.el.style.transform = `translate(${c.x - w / 2}px,${c.y - h / 2}px)`; n.el.style.width = `${w}px`; n.el.style.height = `${h}px`;
     } else if (V) {
       n.el.style.transform = `translate(${-f.H - 2}px,${f.aMin}px)`; n.el.style.width = `${f.H + (f.B ? f.B + 4 : 0)}px`; n.el.style.height = `${f.aMax - f.aMin}px`;
@@ -300,16 +304,25 @@ function tlCanMakeEpisode() {
 function tlSelUI() {
   const bar = $("#cv-sel"); if (!bar) return;
   const s = tlSelected();
-  if (!s.length) { bar.classList.remove("on"); setTimeout(() => { if (!TL.sel.size) bar.hidden = true; }, 350); return; }
-  const one = s.length === 1 ? s[0] : null;
+  if (!s.length) { TL.sbOpen = false; bar.classList.remove("on"); setTimeout(() => { if (!TL.sel.size) bar.hidden = true; }, 350); return; }
+  const one = s.length === 1 ? s[0] : null, touch = matchMedia("(pointer:coarse)").matches;
   const chars = one ? D.ecc.filter((x) => x.event_id === one.id).map((x) => D.char[x.character_id]).filter(Boolean) : [];
   const where = one?.location_id ? D.loc[one.location_id] : null;
   const dots = isAdmin ? ["blue", "red", "yellow"].map((c) => `<button class="sw sw-${c}" type="button" data-color="${c}" aria-label="${COLORS[c]}" title="${COLORS[c]}"></button>`).join("") : "";
   const info = one
-    ? `<div class="sb-info"><h3>${esc(one.title)}</h3>${one.description ? `<p>${esc(one.description)}</p>` : ""}${where || chars.length ? `<div class="people">${where ? `<span class="tag">${ic("map-pin")}${esc(where.name)}</span>` : ""}${chars.map((c) => open(c.slug, `${dot(c)}<span>${esc(c.name)}</span>`, "person")).join("")}</div>` : ""}</div>`
-    : `<div class="sb-info"><h3>${s.length} events selected</h3></div>`;
+    ? `<div class="sb-info"><h3>${esc(one.title)}</h3>${one.description ? `<p>${esc(one.description)}</p>` : ""}${where || chars.length ? `<div class="people">${where ? `<button class="tag tag-link" type="button" data-goto-map="${where.id}" data-ep="${one.chapter_id || ""}" title="Show on the map">${ic("map-pin")}${esc(where.name)}</button>` : ""}${chars.map((c) => open(c.slug, `${dot(c)}<span>${esc(c.name)}</span>`, "person")).join("")}</div>` : ""}${touch && !tlV() ? `<p class="sb-hint">Tap another event to select several.</p>` : ""}</div>`
+    : `<div class="sb-info"><h3>${s.length} events selected</h3>${touch && !tlV() ? `<p>Tap an event to add it or remove it.</p>` : ""}</div>`;
   const acts = isAdmin ? `<div class="sb-act">${dots}${one ? `<button class="cv-btn" type="button" data-sb="edit" aria-label="Edit" title="Edit">${ic("pencil")}</button>` : ""}${tlCanMakeEpisode() ? `<button class="cv-btn wide" type="button" data-sb="episode">${ic("folder-plus")} Create episode</button>` : ""}<button class="cv-btn danger" type="button" data-sb="delete" aria-label="Delete" title="Delete">${ic("trash")}</button></div>` : "";
-  bar.innerHTML = `${info}${acts}<button class="cv-btn close" type="button" data-sb="clear" aria-label="Clear selection">${ic("x")}</button>`;
+  if (tlV()) {
+    // phone: a slim bar so the events underneath stay tappable; tap the title or the arrow for details and colours
+    const hint = one ? "Tap another event to select several" : "Tap an event to add or remove it";
+    const quick = isAdmin ? `${tlCanMakeEpisode() ? `<button class="cv-btn" type="button" data-sb="episode" aria-label="Create episode" title="Create episode">${ic("folder-plus")}</button>` : ""}<button class="cv-btn" type="button" data-sb="delete" aria-label="Delete" title="Delete">${ic("trash")}</button>` : "";
+    bar.classList.add("slim"); bar.classList.toggle("open", !!TL.sbOpen);
+    bar.innerHTML = `<div class="sb-row"><button class="sb-t" type="button" data-sb="more"><b>${one ? esc(one.title) : `${s.length} events selected`}</b><small>${hint}</small></button>${quick}<button class="cv-btn" type="button" data-sb="more" aria-label="Details" aria-expanded="${!!TL.sbOpen}">${ic(TL.sbOpen ? "chevron-down" : "chevron-up")}</button><button class="cv-btn close" type="button" data-sb="clear" aria-label="Clear selection">${ic("x")}</button></div>${TL.sbOpen ? `<div class="sb-full">${info}${acts}</div>` : ""}`;
+  } else {
+    bar.classList.remove("slim");
+    bar.innerHTML = `${info}${acts}<button class="cv-btn close" type="button" data-sb="clear" aria-label="Clear selection">${ic("x")}</button>`;
+  }
   bar.hidden = false;
   requestAnimationFrame(() => bar.classList.add("on"));
 }
@@ -328,7 +341,7 @@ function tlDown(e) {
     TL.press = { kind: "ev", id, sx: e.clientX, sy: e.clientY, pid: e.pointerId, moved: false, multi: e.shiftKey || e.ctrlKey || e.metaKey || (e.pointerType !== "mouse" && TL.sel.size > 0), pointer: e.pointerType };
     return;
   }
-  if (frh && !e.target.closest("[data-tog]")) {
+  if (frh && !tlV() && !e.target.closest("[data-tog]")) {
     const ep = Number(frh.dataset.fr), f = TL.L?.frames.find((x) => x.ep === ep && !x.collapsed);
     if (!f) return;
     TL.press = { kind: "hdr", ep, sx: e.clientX, sy: e.clientY, pid: e.pointerId, moved: false, H0: f ? f.H : 0, need: f ? f.need : 0 };
@@ -381,6 +394,8 @@ function tlUp(e) {
 function tlClick(e) {
   const tog = e.target.closest("[data-tog]");
   if (tog) { tlToggle(Number(tog.dataset.tog)); return; }
+  const gm = e.target.closest("[data-goto-map]");
+  if (gm) { goToPlace(Number(gm.dataset.gotoMap), Number(gm.dataset.ep) || null); return; }
   const z = e.target.closest("[data-z]");
   if (z) { const r = TL.vp.rect(); TL.vp.stop(); const k = TL.vp.k * (Number(z.dataset.z) > 0 ? 1.25 : 0.8); TL.vp.zoomAt(r.left + r.width / 2, r.top + r.height / 2, clamp(k, TL.vp.min, TL.vp.max) / TL.vp.k); return; }
   if (e.target.closest("[data-fit]")) { tlFit(); return; }
@@ -428,7 +443,7 @@ function tlEvMove(e) {
   const side = c >= 0 ? 1 : -1;
   const abs = clamp(Math.abs(c) - thick / 2, 28, tlV() ? 300 : 1200);
   const cand = tlCandidate(a, p.id);
-  d.over = { id: p.id, idx: cand.idx, group: cand.group, side, abs: tlV() ? 28 + (abs - 28) / 0.4 : abs, drawAbs: abs };
+  d.over = { id: p.id, idx: cand.idx, group: cand.group, side: tlV() ? Math.sign(Number(ev.lift) || 1) : side, abs: tlV() ? Math.max(28, Math.abs(Number(ev.lift) || 110)) : abs };
   d.cx = cx; d.cy = cy;
   tlRender();
   // the label itself follows the pointer exactly
@@ -481,7 +496,7 @@ async function tlDrop() {
   const ev = d.ev, o = d.over;
   if (!o) { tlRender(); return; }
   const others = tlOrdered().filter((x) => x.id !== ev.id);
-  const patch = { sort_order: sortBetween(others, o.idx), chapter_id: o.group, lift: Math.round(o.side * o.abs) };
+  const patch = { sort_order: sortBetween(others, o.idx), chapter_id: o.group, lift: tlV() ? ev.lift : Math.round(o.side * o.abs) };
   Object.assign(ev, patch);
   tlRender();
   try {
@@ -579,6 +594,7 @@ function tlMenuAction(b) {
 function tlSbAction(b) {
   const a = b.dataset.sb;
   if (a === "clear") { TL.sel.clear(); tlRender(); return; }
+  if (a === "more") { TL.sbOpen = !TL.sbOpen; tlSelUI(); return; }
   if (a === "edit") { const ev = tlSelected()[0]; if (ev) openEditor("timeline_events", ev); return; }
   if (a === "episode") return tlMakeEpisode();
   if (a === "delete") {
@@ -596,7 +612,7 @@ function tlCreateAt(sx, sy) {
   const thick = tlV() ? 156 : 57;
   const abs = clamp(Math.abs(c) - thick / 2, 28, 600);
   const side = c >= 0 ? 1 : -1;
-  const lift = Math.round(side * (tlV() ? 28 + (abs - 28) / 0.4 : Math.max(70, abs)));
+  const lift = tlV() ? 110 : Math.round(side * Math.max(70, abs));
   openEditor("timeline_events", null, { sort_order: sortBetween(list, cand.idx), chapter_id: cand.group, lift, color: "blue" });
 }
 async function tlRecolor(color) {

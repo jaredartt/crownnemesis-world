@@ -49,12 +49,13 @@
 .fr-tog .ti{position:relative;width:16px;height:16px;transition:transform .55s var(--e)}
 .fr.collapsed .fr-tog .ti{transform:rotate(-90deg)}
 .fr-tog:hover::before{transform:rotate(45deg) scale(1.18)}
-/* phone: frames are outlines with a black tab */
-.fr.v .fr-b{top:0;left:0;right:var(--bb,0px);bottom:0}
-.fr.v .fr-u{top:0;left:auto;right:0;bottom:0;height:auto;width:var(--bb,0px);border:2px solid var(--ink);border-left:0;border-radius:0 20px 20px 0}
-.fr.v .fr-b::before{inset:2px 2px 2px 2px;border-radius:20px 0 0 20px}
-.fr.v .fr-h{left:-2px;top:-44px;right:auto;width:150px;height:44px;font-size:16px;gap:10px;cursor:ns-resize}
-.fr.v.collapsed .fr-h{left:0;top:0}
+/* phone: the line is on the left; an expanded episode is an outline around its events with a black band on the left of the line */
+.fr.v .fr-b{display:none}
+.fr.v .fr-u{top:0;left:0;right:0;bottom:0;height:auto;width:auto;border:2px solid var(--ink);border-radius:20px}
+.fr.v .fr-h{left:0;top:0;bottom:0;right:auto;width:44px;height:auto;flex-direction:column;justify-content:flex-start;gap:10px;padding:8px 0;font-size:15px;cursor:default;border-radius:20px 0 0 20px}
+.fr.v .fr-t{writing-mode:vertical-rl;transform:rotate(180deg);overflow:hidden;text-overflow:ellipsis;min-height:0;flex:0 1 auto}
+.fr.v.collapsed .fr-h{width:100%;height:100%;flex-direction:row;justify-content:center;padding:0;border-radius:0;font-size:16px;gap:10px}
+.fr.v.collapsed .fr-t{writing-mode:horizontal-tb;transform:none}
 .fr.v .fr-tog{width:26px;height:26px}
 
 /* tools, selection bar, menu */
@@ -276,3 +277,22 @@ button.mm{font-family:var(--display)}
 .dia-out:active{transform:scale(.92)}
 .dia-out:disabled{opacity:.3;cursor:default;pointer-events:none}
 @media (max-width:520px){.dia-out{width:38px;height:38px}.dia-out::before{width:25px;height:25px}.top-tools{gap:0}}
+
+/* place chip in an event is a link to the map */
+button.tag-link{cursor:pointer;transition:background .25s,color .25s}
+button.tag-link:hover{background:var(--hover);color:var(--ink)}
+/* character names in dialogue: grey square, grey text, no icon */
+.s-say .who-link{display:inline-block;padding:0 9px;margin:0 1px;background:var(--soft);color:var(--muted);font-size:.8em;line-height:1.6;vertical-align:.05em;text-transform:none}
+.s-say .who-link:hover{background:var(--hover);opacity:1}
+.sb-info p.sb-hint{margin-top:10px;font-size:13px;color:var(--muted)}
+
+/* phone: slim selection bar */
+.cv-sel.slim{display:block;padding:8px 8px 8px 14px;bottom:calc(84px + env(safe-area-inset-bottom))}
+.cv-sel.slim .sb-row{display:flex;align-items:center;gap:2px}
+.cv-sel.slim .sb-t{flex:1;min-width:0;display:grid;gap:1px;text-align:left;padding:4px 6px 4px 0}
+.cv-sel.slim .sb-t b{font:500 15px/1.25 var(--display);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv-sel.slim .sb-t small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cv-sel.slim .cv-btn{min-width:40px;height:44px;padding:0 6px;border-color:transparent}
+.cv-sel.slim .cv-btn.close{position:static;width:40px;height:44px}
+.cv-sel.slim .sb-full{margin-top:8px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:10px;max-height:44vh;overflow:auto}
+.cv-sel.slim .sb-info{max-height:none;padding-right:0}
