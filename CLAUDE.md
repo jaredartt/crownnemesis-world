@@ -76,7 +76,7 @@ Editing is admin-only and happens on the site (right-click / long-press on the t
 Script colours: description and dialogue text black, character names inside dialogue light blue (`--blue-d`), (tone) grey (not italic), dialogue has a light-blue bar; description<->dialogue gets more spacing than same-type lines. Menu tiles use blue/red/green/yellow (green `#2E5442`/`#7FD3A0`). Keep the home premise under 40 words.
 **Episodes page** (`#episodes`, `#episodes/ep-<chapter id>`): the script. Each episode shows its timeline events as colour tags and its frames (`script_frames`: chapter_id, body, sort_order).
 Frame text format: lines starting with `-` = dialogue (names as grey chips), `(…)` = tone (grey, not italic, `--grey`), anything else = description (black); character names become links to their sheet.
-**Back button**: `navStack` in app.js; top-left Back (and inside the character sheet) goes to the previous place.
+**Back button**: `navStack` in app.js; top-left Back goes to the previous place (the character sheet has no Back, only the pencil and X outlined squares).
 The old Chapters page is gone (episodes live on the timeline).
 
 ## When Jared tells you lore

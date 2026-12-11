@@ -689,7 +689,6 @@ async function saveEditor(form) {
 
 /* ===================== Router + shell ===================== */
 const sheet = $("#sheet");
-$("#sheet-body").addEventListener("scroll", (e) => sheet.classList.toggle("scrolled", e.target.scrollTop > 30), { passive: true });
 const viewer = $("#viewer");
 const view = $("#view");
 const hooks = window.PAGE_HOOKS || {};
@@ -793,7 +792,7 @@ document.addEventListener("click", async (e) => {
   if (it) { const box = it.closest(".iconpick"), p = box.querySelector(".iconpick-panel"); p.hidden = !p.hidden; if (!p.hidden) { renderIconGrid(box); box.querySelector("[data-icon-q]").focus(); } return; }
   const ip = t.closest("[data-icon-pick]");
   if (ip) { setIcon(ip.closest(".iconpick"), ip.dataset.iconPick); return; }
-  if (t.closest("#back,#sheet-back,[data-back]")) { goBack(); return; }
+  if (t.closest("#back,[data-back]")) { goBack(); return; }
   const fa = t.closest("[data-frame-add]");
   if (fa) { const box = $("#s-add"); box.innerHTML = frameEditor(null, fa.dataset.frameAdd); box.querySelector("textarea").focus(); return; }
   const fe = t.closest("[data-frame-edit]");

@@ -178,7 +178,6 @@
 /* ===== Back button, top bar group ===== */
 .top-l{display:flex;align-items:center;gap:26px}
 button.mm{font-family:var(--display)}
-.sheet-back{position:absolute;left:14px;top:16px;z-index:4;padding:3px 18px 3px 3px;background:none;box-shadow:none;filter:var(--halo)}
 
 /* ===== Episodes (script) ===== */
 .ep-list{display:grid;gap:10px}
@@ -308,6 +307,8 @@ button.tag-link:hover{background:var(--hover);color:var(--ink)}
 /* the dialog itself takes focus when it opens, so no button looks "selected" */
 dialog:focus,dialog:focus-visible{outline:none}
 
-/* when the sheet is scrolled, text fades out under the floating Back / edit / close buttons (no button backgrounds) */
-.sheet-fade{position:absolute;left:0;right:0;top:0;height:80px;z-index:2;pointer-events:none;background:linear-gradient(var(--bg) 55%,transparent);opacity:0;transition:opacity .3s var(--e)}
-#sheet.scrolled .sheet-fade{opacity:1}
+
+/* character sheet: pencil and close are plain outlined squares, no shadow */
+#sheet .close,.sheet-edit{display:grid;place-items:center;width:44px;height:44px;background:var(--bg);border:1px solid var(--line);border-radius:0;box-shadow:none;filter:none;transition:background .25s,border-color .25s}
+#sheet .close:hover,.sheet-edit:hover{background:var(--soft);border-color:var(--violet);transform:none;opacity:1}
+#sheet .close:active,.sheet-edit:active{transform:none}
