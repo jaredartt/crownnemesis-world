@@ -604,7 +604,6 @@ function tlMenuAction(b) {
   if (a === "ftoggle") { hideMenu(); tlToggle(TL.menuEp); return; }
   if (a === "fedit") { hideMenu(); const ch = D.chap[TL.menuEp]; if (ch) openEditor("chapters", ch); return; }
   if (a === "delete" || a === "fdelete") {
-    if (!b.classList.contains("armed")) { b.classList.add("armed"); b.lastChild.textContent = "Tap again to confirm"; return; }
     hideMenu();
     if (a === "delete") tlDeleteSelected(); else tlDeleteEpisode(TL.menuEp);
   }
@@ -615,10 +614,7 @@ function tlSbAction(b) {
   if (a === "more") { TL.sbOpen = !TL.sbOpen; tlSelUI(); return; }
   if (a === "edit") { const ev = tlSelected()[0]; if (ev) openEditor("timeline_events", ev); return; }
   if (a === "episode") return tlMakeEpisode();
-  if (a === "delete") {
-    if (!b.classList?.contains("armed")) { b.classList.add("armed"); toast("Tap the bin again to delete"); setTimeout(() => b.classList.remove("armed"), 3000); return; }
-    tlDeleteSelected();
-  }
+  if (a === "delete") tlDeleteSelected();
 }
 
 /* ---- actions ---- */
@@ -642,6 +638,7 @@ async function tlRecolor(color) {
 }
 async function tlDeleteSelected() {
   const s = tlSelected(); if (!s.length) return;
+  if (!(await askConfirm({ title: s.length > 1 ? `Delete ${s.length} events?` : `Delete "${s[0].title}"?`, text: "You can bring it back with Undo (top right)." }))) return;
   const before = tlSnap();
   const ids = s.map((e) => e.id);
   D.events = D.events.filter((e) => !ids.includes(e.id)); TL.sel.clear();
@@ -671,6 +668,7 @@ async function tlMakeEpisode() {
   } catch (err) { toast(err.message, true); await refresh(); }
 }
 async function tlDeleteEpisode(ep) {
+  if (!(await askConfirm({ title: `Delete ${epLabel(ep).split(" · ")[0]}?`, text: "Its events stay on the timeline. Its script frames are deleted. You can bring it back with Undo (top right)." }))) return;
   const before = tlSnap();
   D.events.forEach((e) => { if (e.chapter_id === ep) e.chapter_id = null; });
   D.chapters = D.chapters.filter((c) => c.id !== ep); delete D.chap[ep]; TL.collapsed.delete(ep);

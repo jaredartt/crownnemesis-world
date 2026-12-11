@@ -313,3 +313,16 @@ dialog:focus,dialog:focus-visible{outline:none}
 #sheet .close:hover,.sheet-edit:hover{background:var(--soft);border-color:var(--violet);transform:none;opacity:1}
 #sheet .close:active,.sheet-edit:active{transform:none}
 @media (max-width:520px){.actions{flex-wrap:nowrap;gap:8px}.actions .btn{padding:14px 14px;gap:8px;white-space:nowrap}}
+
+/* confirmation pop-up */
+#confirm{margin:auto;width:min(420px,calc(100vw - 32px));max-width:none;max-height:none;padding:28px 26px 24px;border:1px solid var(--line);border-radius:0;background:var(--bg);color:var(--ink);overflow:visible;box-shadow:0 40px 80px -30px rgba(0,0,0,.5)}
+#confirm[open]{animation:cf-in .45s var(--e)}
+@keyframes cf-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+#confirm::backdrop{background:rgba(14,13,22,.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.cf h2{font-size:1.35rem;margin-bottom:10px}
+.cf p{color:var(--muted);line-height:1.6}
+.cf-act{display:flex;justify-content:flex-end;gap:10px;margin-top:26px}
+.cf-act .btn{flex:1 1 0;padding:14px 16px}
+.btn.cf-yes{background:var(--red);color:#fff}
+.btn.cf-yes:hover{background:#7a2f30;color:#fff}
+@media (prefers-reduced-motion:reduce){#confirm[open]{animation:none}}

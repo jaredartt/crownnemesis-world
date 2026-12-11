@@ -181,6 +181,7 @@ function mpAction(act, el) {
 async function mpUnpin() {
   const v = mpCur(), pin = D.pins.find((p) => p.map_id === v.id && p.location_id === MP.sel);
   if (!pin) return;
+  if (!(await askConfirm({ title: `Remove ${D.loc[MP.sel]?.name || "this place"} from this map?`, text: "The place itself stays; only its pin on this map goes.", ok: "Remove" }))) return;
   try { await db.remove("map_pins", pin.id); D.pins = D.pins.filter((p) => p.id !== pin.id); MP.sel = null; mpPins(); mpTray(); mpSelect(null); toast("Removed from this map"); } catch (err) { toast(err.message, true); }
 }
 function mpSelect(locId) {

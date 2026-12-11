@@ -125,6 +125,21 @@ HTMLDialogElement.prototype.showModal = function () {
   if (document.activeElement && document.activeElement !== this && document.activeElement.matches?.("button,a")) this.focus({ preventScroll: true });
 };
 
+// Confirmation pop-up for anything destructive. Resolves true (confirmed) or false (cancelled / Esc / tap outside).
+function askConfirm({ title, text = "", ok = "Delete", icon = "trash" }) {
+  return new Promise((resolve) => {
+    let d = $("#confirm");
+    if (!d) { d = document.createElement("dialog"); d.id = "confirm"; d.setAttribute("aria-labelledby", "cf-title"); document.body.appendChild(d); }
+    d.innerHTML = `<div class="cf"><h2 id="cf-title">${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ""}<div class="cf-act"><button class="btn" type="button" data-no>Cancel</button><button class="btn cf-yes" type="button" data-yes>${ic(icon)}<span>${esc(ok)}</span></button></div></div>`;
+    let done = false;
+    const end = (v) => { if (done) return; done = true; d.removeEventListener("click", onClick); d.removeEventListener("close", onClose); if (d.open) d.close(); resolve(v); };
+    const onClick = (e) => { if (e.target.closest("[data-yes]")) end(true); else if (e.target.closest("[data-no]") || e.target === d) end(false); };
+    const onClose = () => end(false);
+    d.addEventListener("click", onClick); d.addEventListener("close", onClose);
+    d.showModal();
+  });
+}
+
 /* ===================== Building blocks ===================== */
 const KIND_TONE = {
   god: ["var(--ink)", "#fff"],
@@ -800,7 +815,7 @@ document.addEventListener("click", async (e) => {
   if (t.closest("[data-frame-cancel]")) { renderSection(); return; }
   const fd = t.closest("[data-frame-del]");
   if (fd) {
-    if (!fd.classList.contains("armed")) { fd.classList.add("armed"); toast("Tap again to delete this frame"); setTimeout(() => fd.classList.remove("armed"), 3000); return; }
+    if (!(await askConfirm({ title: "Delete this frame?", text: "The script text in it will be lost." }))) return;
     try { await db.remove("script_frames", Number(fd.dataset.frameDel)); await refresh(); toast("Frame deleted"); } catch (err) { toast(err.message, true); }
     return;
   }
@@ -839,7 +854,7 @@ document.addEventListener("click", async (e) => {
   if (ai) { $(`[data-gallery-file="${ai.dataset.addImg}"]`).click(); return; }
   const di = t.closest("[data-del-img]");
   if (di) {
-    if (!di.classList.contains("armed")) { di.classList.add("armed"); di.style.background = "var(--danger)"; di.style.color = "#fff"; toast("Tap again to delete this image"); setTimeout(() => { di.classList.remove("armed"); di.style.background = di.style.color = ""; }, 3500); return; }
+    if (!(await askConfirm({ title: "Delete this image?", text: "It is removed from the site and from storage." }))) return;
     const img = D.images.find((x) => String(x.id) === di.dataset.delImg);
     try { await db.remove("images", img.id); await deleteStored(img.url); await refresh(); toast("Image deleted"); } catch (err) { toast(err.message, true); }
     return;
@@ -857,7 +872,8 @@ document.addEventListener("click", async (e) => {
   }
   const dr = t.closest("[data-del-row]");
   if (dr) {
-    if (!dr.classList.contains("armed")) { dr.classList.add("armed"); dr.lastChild.textContent = " Tap again to delete"; clearTimeout(armTimer); armTimer = setTimeout(() => { dr.classList.remove("armed"); dr.lastChild.textContent = " Delete"; }, 3500); return; }
+    const tl = ed.table === "timeline_events" || ed.table === "chapters";
+    if (!(await askConfirm({ title: `Delete this ${ed.cfg.one}?`, text: tl ? "You can bring it back with Undo on the Timeline." : "This can't be undone." }))) return;
     dr.disabled = true;
     try {
       const { table, row } = ed;
