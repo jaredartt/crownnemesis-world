@@ -8,6 +8,7 @@ const BUCKET = "story-images";
 const SECTIONS = [
   ["map", "Map", "map-2"],
   ["timeline", "Timeline", "timeline"],
+  ["episodes", "Episodes", "script"],
   ["characters", "Characters", "users"],
   ["gods", "Gods", "sun"],
   ["crowns", "Crowns", "crown"],
@@ -84,10 +85,10 @@ const db = {
 /* ===================== Data ===================== */
 const D = {};
 let cur = null;
-const ui = { filter: "all", q: "", cls: "", from: "" };
+const ui = { filter: "all", q: "", cls: "", from: "", ep: null };
 
 async function load() {
-  const [characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc, settings, versions, fragments, steps, ecc, maps, pins, lvers, cplaces] = await Promise.all([
+  const [characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc, settings, versions, fragments, steps, ecc, maps, pins, lvers, cplaces, frames] = await Promise.all([
     get("characters", "select=*&order=sort_order,name"),
     get("locations", "select=*&order=name"),
     get("gods", "select=*&order=name"),
@@ -107,8 +108,9 @@ async function load() {
     get("map_pins", "select=*").catch(() => []),
     get("location_versions", "select=*&order=id").catch(() => []),
     get("character_places", "select=*&order=id").catch(() => []),
+    get("script_frames", "select=*&order=sort_order,id").catch(() => []),
   ]);
-  Object.assign(D, { characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc, versions, fragments, steps, ecc, maps, pins, lvers, cplaces });
+  Object.assign(D, { characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc, versions, fragments, steps, ecc, maps, pins, lvers, cplaces, frames });
   D.set = Object.fromEntries(settings.map((s) => [s.key, s.value]));
   D.char = Object.fromEntries(characters.map((c) => [c.id, c]));
   D.slug = Object.fromEntries(characters.map((c) => [c.slug, c]));
@@ -131,7 +133,7 @@ const KIND_TONE = {
 };
 const toneStyle = (c) => { const [bg, fg] = KIND_TONE[c?.kind] || KIND_TONE.other; return `--tone:${bg};--tone-ink:${fg}`; };
 const initial = (c) => esc((c.name || "?").replace(/^(Lord|Lady|King|Queen|Prince|Princess)\s+/i, "")[0] || "?");
-const photo = (c) => { const u = safeUrl(c.portrait_url); return u ? `<img src="${u}" alt="${esc(c.name)}" loading="lazy" decoding="async">` : ""; };
+const photo = (c) => { const u = safeUrl(c.portrait_url || D.images.find((i) => i.character_id === c.id)?.url); return u ? `<img src="${u}" alt="${esc(c.name)}" loading="lazy" decoding="async">` : ""; };
 const dot = (c) => `<span class="dot" style="${toneStyle(c)}">${photo(c) || initial(c)}</span>`;
 const tags = (c) => {
   const out = [];
@@ -162,15 +164,14 @@ function home() {
     drafts: plural(D.versions.length, "version", "versions"),
     gallery: plural(D.images.length, "image", "images"),
     lore: plural(D.notes.length, "note", "notes"),
-    production: "Hours per episode",
-    updates: "Every change",
+    episodes: plural(D.chapters.length, "episode", "episodes"),
   };
   const big = [
     ["map", "Map", "map-2", "blue", "The world, country by country"],
     ["timeline", "Timeline", "timeline", "red", plural(D.events.length, "event", "events")],
     ["characters", "Characters", "users", "yellow", plural(D.characters.length, "character", "characters")],
   ];
-  const bigHtml = big.map(([k, n, icon, c, sub], i) => `<a class="mm-tile evg" data-c="${c}" href="#${k}" style="--i:${i}"><span class="mm-lab">${ic(icon)}<b>${n}</b></span><span class="mm-arm"></span><span class="mm-dia"></span><small>${sub}</small></a>`).join("");
+  const bigHtml = big.map(([k, n, icon, c, sub], i) => `<a class="mm-tile evg" data-c="${c}" href="#${k}" style="--i:${i}"><span class="mm-lab">${ic(icon)}<b>${n}</b></span><span class="mm-arm"></span><small>${sub}</small></a>`).join("");
   const rest = SECTIONS.filter(([k]) => !["map", "timeline", "characters"].includes(k)).map(([k, n, icon], i) => `<a class="mm-link" href="#${k}" style="--i:${i + 3}">${ic(icon)}<span>${n}</span><small>${counts[k] ?? ""}</small></a>`).join("");
   const open_ = D.notes.filter((n) => (n.category === "todo" || n.category === "mystery") && n.status === "open").slice(0, 6);
   const todo = open_.length ? `<h2 class="section-title">Open questions</h2><div class="list">${open_.map((n) => `<a class="item" href="#lore">${ic(n.category === "todo" ? "list-check" : "help-circle")}<span class="grow"><h3>${esc(n.title)}</h3>${n.body ? `<p>${esc(n.body)}</p>` : ""}</span></a>`).join("")}</div>` : "";
@@ -339,7 +340,78 @@ async function loadUpdates() {
   }
 }
 
-const PAGES = { home, characters, gods, crowns, places, drafts, gallery, lore, production, updates };
+
+/* ===================== Episodes: the script, frame by frame ===================== */
+const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+let nameIndex = null, nameKey = "";
+function nameRe() {
+  const key = D.characters.map((c) => c.id + c.name + (c.alias || "")).join("|");
+  if (nameIndex && key === nameKey) return nameIndex;
+  const map = new Map();
+  const add = (n, c) => { n = (n || "").trim(); if (n.length >= 3 && !map.has(n.toLowerCase())) map.set(n.toLowerCase(), c); };
+  for (const c of D.characters) {
+    add(c.name, c);
+    String(c.alias || "").split(/[,;/]/).forEach((x) => add(x, c));
+    add(c.name.replace(/^(Lord|Lady|King|Queen|Prince|Princess|Captain)\s+/i, ""), c);
+    if (c.name.includes("&")) c.name.split("&").forEach((x) => add(x, c));
+  }
+  const names = [...map.keys()].sort((x, y) => y.length - x.length);
+  nameKey = key;
+  nameIndex = { map, re: names.length ? new RegExp(`(?<![\\p{L}\\p{N}])(${names.map(reEsc).join("|")})(?![\\p{L}\\p{N}])`, "giu") : null };
+  return nameIndex;
+}
+// Plain text with character names turned into links.
+function linkNames(text) {
+  const { map, re } = nameRe();
+  if (!re) return esc(text);
+  let out = "", last = 0;
+  for (const m of text.matchAll(re)) {
+    const c = map.get(m[0].toLowerCase());
+    out += esc(text.slice(last, m.index)) + (c ? `<button class="who-link" type="button" data-open="${esc(c.slug)}">${esc(m[0])}</button>` : esc(m[0]));
+    last = m.index + m[0].length;
+  }
+  return out + esc(text.slice(last));
+}
+// (tone) in grey italics, names are links.
+function inlineScript(text) {
+  return text.split(/(\([^)]*\))/).map((part) => (/^\(.*\)$/.test(part) ? `<span class="tone">${esc(part)}</span>` : linkNames(part))).join("");
+}
+// Lines that start with a hyphen are dialogue (blue); everything else is description (black).
+function scriptHtml(body) {
+  return String(body || "").split(/\n/).map((raw) => {
+    const line = raw.trim();
+    if (!line) return "";
+    const m = line.match(/^[-–—]\s*(.*)$/);
+    return m ? `<p class="s-say">${inlineScript(m[1])}</p>` : `<p class="s-do">${inlineScript(line)}</p>`;
+  }).join("");
+}
+const frameCard = (f, i) => `<article class="s-frame" data-frame="${f.id}" style="--i:${i}"><header><span class="s-no">Frame ${i + 1}</span>${isAdmin ? `<button class="iconbtn" type="button" data-frame-edit="${f.id}" aria-label="Edit frame">${ic("pencil")}</button>` : ""}</header><div class="s-body">${scriptHtml(f.body) || `<p class="muted">Empty frame.</p>`}</div></article>`;
+const frameEditor = (f, chId) => `<form class="s-frame s-edit" data-frame-form="${f ? f.id : ""}" data-ch="${chId}"><textarea class="input" name="body" rows="7" placeholder="What happens in this frame?&#10;- Nemesis (angry): Dialogue starts with a hyphen.&#10;Anything else is description." aria-label="Frame text">${esc(f?.body || "")}</textarea><p class="s-hint"><span class="s-say">- Dialogue</span> · <span class="tone">(tone)</span> · description</p><div class="actions">${f ? `<button class="btn danger" type="button" data-frame-del="${f.id}">${ic("trash")}</button>` : ""}<span class="grow"></span><button class="btn" type="button" data-frame-cancel>${ic("x")}</button><button class="btn primary" type="submit" aria-label="Save frame">${ic("check")}</button></div></form>`;
+const epRank = (id) => Number(episodeRank(id)) || 1e9;
+const evTag = (e) => `<span class="ev-tag evg" data-c="${esc(e.color || "blue")}"><i></i>${esc(e.title)}</span>`;
+
+function episodes() {
+  if (ui.ep) {
+    const ch = D.chap[ui.ep];
+    if (!ch) { ui.ep = null; return episodes(); }
+    const evs = D.events.filter((e) => e.chapter_id === ch.id).sort((x, y) => Number(x.sort_order) - Number(y.sort_order));
+    const frs = D.frames.filter((f) => f.chapter_id === ch.id);
+    return `<div class="wrap view-in"><header class="page-head"><div><h1 class="page-title">${esc(epLabel(ch.id))}</h1><p class="count">${plural(frs.length, "frame", "frames")}</p></div></header>
+      <span class="label">From the timeline</span>
+      <div class="ev-tags">${evs.map(evTag).join("") || `<span class="muted">No events in this episode yet.</span>`}</div>
+      <div class="s-frames">${frs.map(frameCard).join("")}</div>
+      ${isAdmin ? `<div class="s-add" id="s-add"><button class="btn primary" type="button" data-frame-add="${ch.id}">${ic("plus")} Add frame</button></div>` : frs.length ? "" : `<p class="muted" style="margin-top:32px">Nothing written yet.</p>`}</div>`;
+  }
+  const list = D.chapters.slice().sort((x, y) => epRank(x.id) - epRank(y.id) || x.number - y.number);
+  return `<div class="wrap view-in">${pageHead("Episodes", plural(list.length, "episode", "episodes"))}
+    ${list.length ? `<div class="ep-list">${list.map((c, i) => {
+      const evs = D.events.filter((e) => e.chapter_id === c.id).sort((x, y) => Number(x.sort_order) - Number(y.sort_order));
+      const n = D.frames.filter((f) => f.chapter_id === c.id).length;
+      return `<a class="ep-item" href="#episodes/ep-${c.id}" style="--i:${i}"><span class="ep-n">${esc(epLabel(c.id))}</span><span class="ep-ev">${evs.map(evTag).join("")}</span><small>${plural(n, "frame", "frames")}</small>${ic("chevron-right", "outline", "ep-go")}</a>`;
+    }).join("")}</div>` : `<div class="empty"><p>No episodes yet. Group events into an episode on the Timeline and it appears here.</p></div>`}</div>`;
+}
+
+const PAGES = { home, characters, gods, crowns, places, episodes, drafts, gallery, lore, production, updates };
 
 /* ===================== Character sheet ===================== */
 function sheetHtml(c) {
@@ -641,7 +713,13 @@ function route() {
   const [s, slug] = decodeURIComponent(location.hash.slice(1)).split("/");
   const sec = s === "home" || SECTIONS.some(([k]) => k === s) ? s : s === "setup" ? "map" : cur || "map";
   if (s === "setup" && !session && !editor.open) openAuth("setup");
-  if (sec !== cur) {
+  let epChange = false;
+  if (sec === "episodes") {
+    const m = /^ep-(\d+)$/.exec(slug || "");
+    const want = m ? Number(m[1]) : slug && D.slug[slug] ? ui.ep : null;
+    if (want !== ui.ep) { ui.ep = want; epChange = true; }
+  }
+  if (sec !== cur || epChange) {
     cur = sec;
     view.classList.remove("no-anim");
     renderSection();
@@ -653,9 +731,24 @@ function route() {
     if (!sheet.open) sheet.showModal();
     $("#sheet-body").scrollTop = 0;
   } else {
-    if (slug) location.replace(`#${cur}`);
+    if (slug && !/^ep-\d+$/.test(slug)) replaceHash(`#${cur}`);
     if (sheet.open) sheet.close();
   }
+}
+
+/* ===================== Back button: remembers where you came from ===================== */
+const navStack = [location.hash || "#"];
+window.addEventListener("hashchange", () => {
+  const h = location.hash || "#";
+  if (navStack.length > 1 && h === navStack[navStack.length - 2]) navStack.pop();
+  else if (h !== navStack[navStack.length - 1]) navStack.push(h);
+  $("#back").hidden = navStack.length < 2;
+});
+function replaceHash(h) { navStack[navStack.length - 1] = h; location.replace(h); }
+function goBack() {
+  if (navStack.length > 1) history.back();
+  else if (sheet.open) sheet.close();
+  else location.hash = "#home";
 }
 
 /* ===================== Events ===================== */
@@ -666,6 +759,18 @@ document.addEventListener("click", async (e) => {
   if (o) { if (editor.open) editor.close(); location.hash = `${cur}/${o.dataset.open}`; return; }
   const f = t.closest("[data-filter]");
   if (f) { ui.filter = f.dataset.filter; $("#chips").innerHTML = filterChips(); $("#grid").innerHTML = charGrid(); return; }
+  if (t.closest("#back,#sheet-back,[data-back]")) { goBack(); return; }
+  const fa = t.closest("[data-frame-add]");
+  if (fa) { const box = $("#s-add"); box.innerHTML = frameEditor(null, fa.dataset.frameAdd); box.querySelector("textarea").focus(); return; }
+  const fe = t.closest("[data-frame-edit]");
+  if (fe) { const card = fe.closest(".s-frame"), f = D.frames.find((x) => String(x.id) === fe.dataset.frameEdit); if (f) { card.outerHTML = frameEditor(f, f.chapter_id); document.querySelector(`[data-frame-form="${f.id}"] textarea`).focus(); } return; }
+  if (t.closest("[data-frame-cancel]")) { renderSection(); return; }
+  const fd = t.closest("[data-frame-del]");
+  if (fd) {
+    if (!fd.classList.contains("armed")) { fd.classList.add("armed"); toast("Tap again to delete this frame"); setTimeout(() => fd.classList.remove("armed"), 3000); return; }
+    try { await db.remove("script_frames", Number(fd.dataset.frameDel)); await refresh(); toast("Frame deleted"); } catch (err) { toast(err.message, true); }
+    return;
+  }
   if (t.closest("#close") || t === sheet) { sheet.close(); return; }
   if (t.closest("#ed-close") || t === editor || t.closest("[data-ed-cancel]")) { editor.close(); return; }
   if (t.closest("#acct")) { openAuth(); return; }
@@ -783,6 +888,13 @@ document.addEventListener("submit", async (e) => {
       await refresh();
       toast("Saved");
       if (ed.table === "characters" && !ed.row) location.hash = `#characters/${saved.slug}`;
+    } else if (form.dataset.frameForm !== undefined) {
+      const body = form.elements.body.value.trim();
+      if (!body) { toast("Write something first", true); return; }
+      const id = form.dataset.frameForm;
+      if (id) await db.update("script_frames", Number(id), { body, updated_at: new Date().toISOString() });
+      else await db.insert("script_frames", { chapter_id: Number(form.dataset.ch), body, sort_order: (D.frames.filter((f) => String(f.chapter_id) === form.dataset.ch).reduce((m, f) => Math.max(m, Number(f.sort_order)), 0) || 0) + 10 });
+      await refresh(); toast("Saved");
     } else if (form.id === "premise-form") {
       await db.setting("premise", form.elements.premise.value.trim());
       editor.close(); await refresh(); toast("Saved");
@@ -811,7 +923,11 @@ document.addEventListener("submit", async (e) => {
   }
 });
 
-sheet.addEventListener("close", () => { $("#sheet-body").innerHTML = ""; if (location.hash.includes("/")) location.hash = `#${cur}`; });
+sheet.addEventListener("close", () => {
+  $("#sheet-body").innerHTML = "";
+  const slug = decodeURIComponent(location.hash.slice(1)).split("/")[1];
+  if (slug && D.slug[slug]) { if (navStack.length > 1) history.back(); else replaceHash(`#${cur}`); }
+});
 window.addEventListener("hashchange", route);
 
 (async () => {
@@ -819,7 +935,7 @@ window.addEventListener("hashchange", route);
     await accessToken();
     await Promise.all([load(), checkAdmin()]);
     if (isAdmin) await load(); // reload with the admin token so private notes are included
-    setAcct(); route();
+    setAcct(); $("#back").hidden = navStack.length < 2; route();
   } catch (err) {
     view.setAttribute("aria-busy", "false");
     view.innerHTML = `<div class="wrap"><div class="empty"><p>The world could not load. Refresh to try again. (${esc(err.message)})</p></div></div>`;

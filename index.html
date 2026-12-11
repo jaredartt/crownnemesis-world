@@ -16,7 +16,8 @@
 <a class="skip" href="#view" id="skip">Skip to content</a>
 
 <header class="top" id="top">
-  <a class="mm" id="mm" href="#home" aria-label="Main menu"><span class="dia"><i class="ti" style="--i:url(icons/outline/chevron-left.svg)" aria-hidden="true"></i></span><span class="mm-t">Main menu</span></a>
+  <div class="top-l"><button class="mm" id="back" type="button" hidden><span class="dia"><i class="ti" style="--i:url(icons/outline/arrow-left.svg)" aria-hidden="true"></i></span><span class="mm-t">Back</span></button>
+  <a class="mm" id="mm" href="#home" aria-label="Main menu"><span class="dia"><i class="ti" style="--i:url(icons/outline/chevron-left.svg)" aria-hidden="true"></i></span><span class="mm-t">Main menu</span></a></div>
   <div class="top-r"><button class="dia-btn" id="acct" type="button" aria-label="Account"></button></div>
 </header>
 
@@ -31,6 +32,7 @@
 </main>
 
 <dialog id="sheet" aria-labelledby="sheet-title">
+  <button class="mm sheet-back" id="sheet-back" type="button"><span class="dia"><i class="ti" style="--i:url(icons/outline/arrow-left.svg)" aria-hidden="true"></i></span><span class="mm-t">Back</span></button>
   <button class="close" id="close" type="button" aria-label="Close"><i class="ti" style="--i:url(icons/outline/x.svg)" aria-hidden="true"></i></button>
   <div id="sheet-body"></div>
 </dialog>

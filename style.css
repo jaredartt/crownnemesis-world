@@ -12,7 +12,7 @@
   --accent:#383764; --accent-soft:#eceaf8; --accent-ink:#383764;
   --violet:#b5a7ff; /* tiny accents: focus ring, switch, glow */
   --danger:#8f2f2f;
-  --blue:#383764; --blue-d:#b5a7ff; --red:#5e2424; --red-d:#ff6f72; --gold:#645d37; --gold-d:#f6c172; --rail:#f2eff7;
+  --blue:#383764; --blue-d:#b5a7ff; --red:#5e2424; --red-d:#ff6f72; --gold:#645d37; --gold-d:#f6c172; --rail:#f2eff7; --grey:#8c8a99;
   --display:"Cinzel","Trajan Pro",Georgia,serif;
   --body:"Lexend",system-ui,-apple-system,"Segoe UI",sans-serif;
   --ease:cubic-bezier(.16,1,.3,1);

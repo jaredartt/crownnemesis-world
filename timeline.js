@@ -621,7 +621,7 @@ async function tlTidyEpisodes() {
   try {
     const used = new Set(D.events.map((e) => e.chapter_id).filter(Boolean));
     for (const c of D.chapters.slice()) {
-      if (!used.has(c.id) && !c.summary && !c.notes && c.status === "planned" && /^Episode \d+$/i.test(c.title || "")) {
+      if (!used.has(c.id) && !D.frames?.some((f) => f.chapter_id === c.id) && !c.summary && !c.notes && c.status === "planned" && /^Episode \d+$/i.test(c.title || "")) {
         await db.remove("chapters", c.id);
         D.chapters = D.chapters.filter((x) => x.id !== c.id); delete D.chap[c.id];
       }
