@@ -66,6 +66,7 @@ No credits, "made by" lines or developer notes on the site.
 Canvas pages (infinite, pan/zoom, `canvas.js` Viewport engine): **Timeline** (`timeline.js`, `canvas.css`) and **Map** (`map.js`).
 They register in `window.PAGE_HOOKS` (`page, mount, unmount, refresh, canvas`) and `app.js` renders them. Script order: canvas.js, timeline.js, map.js, app.js.
 Timeline: events (`timeline_events`: sort_order = place on the line, lift = signed px above(+)/below(-) the line, color blue|red|yellow, chapter_id = episode).
+Each event can have an `icon` (any Tabler outline icon name, shown inside its label; picked with the searchable picker in the event editor, list in `icons/index.json`).
 Episodes = `chapters` rows (frame_h = frame height); episode number = rank on the line, synced automatically (two-phase update because of UNIQUE(season,number)).
 Collapsed episodes are remembered in localStorage `cn_collapsed`. Phone (<760px) turns the timeline vertical.
 Map: `map_versions` (image + "as of episode"), `map_pins` (x,y in % of image), `location_versions` (a place's name/ruler/summary from an episode on),

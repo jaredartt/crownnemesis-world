@@ -226,3 +226,20 @@ button.mm{font-family:var(--display)}
 .top-btn .ti{width:18px;height:18px}
 .top-btn:hover{background:var(--soft);border-color:var(--violet)}
 .top-btn:active{transform:scale(.95)}
+
+/* ===== event icon + icon picker ===== */
+.ev-lab{gap:12px}
+.ev-ic{flex:none;width:26px;height:26px}
+.cv.v .ev-lab{gap:8px}
+.cv.v .ev-ic{width:20px;height:20px}
+.cv.v .ev-lab .ev-t{text-align:left}
+.iconpick-btn{display:inline-flex;align-items:center;gap:12px;padding:12px 18px;background:var(--soft);transition:background .25s}
+.iconpick-btn:hover{background:var(--hover)}
+.iconpick-panel{margin-top:10px;padding:12px;border:1px solid var(--line);display:grid;gap:12px;animation:lift .4s var(--e) backwards}
+.iconpick-panel[hidden]{display:none}
+.iconpick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:4px;max-height:260px;overflow:auto;overscroll-behavior:contain}
+.ip{display:grid;place-items:center;height:48px;background:#fff;transition:background .2s,transform .3s var(--e)}
+.ip .ti{width:24px;height:24px}
+.ip:hover{background:var(--soft);transform:scale(1.12)}
+.ip.on{background:#000;color:#fff}
+.iconpick-grid p{grid-column:1/-1}

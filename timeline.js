@@ -184,8 +184,12 @@ function tlSync(world) {
       requestAnimationFrame(() => requestAnimationFrame(() => g.classList.remove("fresh")));
     }
     n.g.dataset.c = ev.color || "blue";
-    if (n.title !== ev.title) { n.lab.textContent = ev.title; n.title = ev.title; TL.meas.delete(ev.id); n.lab.title = ev.title; }
-    const key = ev.title + "|" + TL.orient;
+    const sig = `${ev.title}|${ev.icon || ""}`;
+    if (n.title !== sig) {
+      const icon = ev.icon && /^[a-z0-9-]+$/.test(ev.icon) ? ic(ev.icon, "outline", "ev-ic") : "";
+      n.lab.innerHTML = `${icon}<span class="ev-t">${esc(ev.title)}</span>`; n.title = sig; TL.meas.delete(ev.id); n.lab.title = ev.title;
+    }
+    const key = sig + "|" + TL.orient;
     const m = TL.meas.get(ev.id);
     if (!m || m.key !== key) TL.meas.set(ev.id, { key, w: n.lab.offsetWidth, h: n.lab.offsetHeight });
   }

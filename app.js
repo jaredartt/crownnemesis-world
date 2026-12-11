@@ -468,7 +468,7 @@ const SCHEMA = {
   chapters: { one: "chapter", defaults: { season: 1, status: "planned" }, fields: [
     F("season", "number", "Season", { req: 1 }), F("number", "number", "Chapter number", { req: 1 }), F("title", "text", "Title", { req: 1 }), F("summary", "area", "Summary"), F("status", "select", "Status", { opts: OPT.chstatus, req: 1 }), F("location_id", "ref", "Set in", { ref: "locations" }), F("published_url", "text", "Link where it is published"), F("cover_url", "image", "Cover", { folder: "chapters" }), F("notes", "area", "Notes"), F("cast", "cast", "Cast")] },
   timeline_events: { one: "event", defaults: { color: "blue" }, fields: [
-    F("title", "text", "Title", { req: 1 }), F("color", "select", "Colour", { opts: ["blue", "red", "yellow"], names: { blue: "Blue · calm", red: "Red · something big happens", yellow: "Yellow · something ends", }, req: 1 }), F("description", "area", "Short description"), F("ecast", "cast", "Characters"),
+    F("title", "text", "Title", { req: 1 }), F("icon", "icon", "Icon"), F("color", "select", "Colour", { opts: ["blue", "red", "yellow"], names: { blue: "Blue · calm", red: "Red · something big happens", yellow: "Yellow · something ends", }, req: 1 }), F("description", "area", "Short description"), F("ecast", "cast", "Characters"),
     F("location_id", "ref", "Where", { ref: "locations" }), F("chapter_id", "ref", "Episode", { ref: "chapters" }), F("when_label", "text", "When (optional)"), F("sort_order", "hidden", "", { step: "any" }), F("lift", "hidden", "", { step: "any" })] },
   map_versions: { one: "map", defaults: { sort_order: 10 }, fields: [
     F("name", "text", "Name", { req: 1 }), F("image_url", "image", "Map image", { folder: "maps", req: 1 }), F("from_chapter_id", "ref", "Shows the world as of", { ref: "chapters" }), F("note", "area", "What changed"), F("sort_order", "number", "Order", { req: 1, step: "any" })] },
@@ -523,6 +523,10 @@ function fieldHtml(f, v, defaults) {
   if (f.t === "image") {
     const u = safeUrl(v);
     return `<div class="field"><span class="label">${esc(f.l)}</span><div class="imgfield" data-img-field="${f.k}" data-folder="${f.folder}"><span class="thumb">${u ? `<img src="${u}" alt="">` : ic("photo")}</span><div class="row"><button class="btn small" type="button" data-upload>${ic("upload")} ${u ? "Replace" : "Upload"}</button><button class="btn small ghost" type="button" data-clear-img ${u ? "" : "hidden"}>${ic("trash")} Remove</button></div><input type="hidden" name="${f.k}" value="${esc(v ?? "")}"><input type="file" accept="image/*" hidden></div></div>`;
+  }
+  if (f.t === "icon") {
+    const name = /^[a-z0-9-]+$/.test(v || "") ? v : "";
+    return `<div class="field"><span class="label">${esc(f.l)}</span><div class="iconpick" data-icon-field="${f.k}"><button class="iconpick-btn" type="button" data-icon-toggle>${ic(name || "mood-plus")}<span>${name ? esc(name) : "Choose an icon"}</span></button><input type="hidden" name="${f.k}" value="${esc(name)}"><div class="iconpick-panel" hidden><input class="input" type="search" placeholder="Search icons: sword, crown, fire, heart…" data-icon-q autocomplete="off"><div class="iconpick-grid"></div></div></div></div>`;
   }
   if (f.t === "hidden") return `<input type="hidden" name="${f.k}" value="${esc(v ?? "")}">`;
   if (f.t === "cast") {
@@ -715,6 +719,27 @@ function route() {
   }
 }
 
+/* ===================== Icon picker (all Tabler outline icons, searchable) ===================== */
+let iconIndex = null;
+const loadIcons = () => (iconIndex ||= fetch("icons/index.json").then((r) => r.json()).then((rows) => rows.map(([n, tg]) => ({ n, w: `${n.replace(/-/g, " ")} ${tg || ""}`.split(/[\s-]+/) }))).catch(() => (iconIndex = null, [])));
+let iconSeq = 0;
+async function renderIconGrid(box) {
+  const seq = ++iconSeq;
+  const q = box.querySelector("[data-icon-q]").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const all = await loadIcons();
+  if (seq !== iconSeq) return;
+  let hits = q.length ? all.filter((i) => q.every((w) => i.w.some((t) => t.startsWith(w)))) : all.filter((i) => ["sword", "crown", "skull", "flame", "heart", "star", "moon", "sun", "bolt", "key", "eye", "ghost", "wand", "shield", "map-pin", "users", "mood-sad", "swords", "tree", "mountain", "cloud", "droplet", "feather", "book", "bell", "diamond", "world", "home", "ship", "compass"].includes(i.n));
+  if (q.length) hits = hits.sort((x, y) => (y.n.startsWith(q[0]) - x.n.startsWith(q[0])) || x.n.length - y.n.length);
+  const grid = box.querySelector(".iconpick-grid");
+  const cur = box.querySelector('input[type="hidden"]').value;
+  grid.innerHTML = `<button type="button" class="ip none ${cur ? "" : "on"}" data-icon-pick="" title="No icon">${ic("circle-off")}</button>` + hits.slice(0, 119).map((i) => `<button type="button" class="ip ${i.n === cur ? "on" : ""}" data-icon-pick="${i.n}" title="${i.n}">${ic(i.n)}</button>`).join("") + (hits.length ? "" : `<p class="muted">No icon matches that.</p>`);
+}
+function setIcon(box, name) {
+  box.querySelector('input[type="hidden"]').value = name;
+  box.querySelector(".iconpick-btn").innerHTML = `${ic(name || "mood-plus")}<span>${name ? esc(name) : "Choose an icon"}</span>`;
+  box.querySelector(".iconpick-panel").hidden = true;
+}
+
 /* ===================== Back button: remembers where you came from ===================== */
 const navStack = [location.hash || "#"];
 window.addEventListener("hashchange", () => {
@@ -738,6 +763,10 @@ document.addEventListener("click", async (e) => {
   if (o) { if (editor.open) editor.close(); location.hash = `${cur}/${o.dataset.open}`; return; }
   const f = t.closest("[data-filter]");
   if (f) { ui.filter = f.dataset.filter; $("#chips").innerHTML = filterChips(); $("#grid").innerHTML = charGrid(); return; }
+  const it = t.closest("[data-icon-toggle]");
+  if (it) { const box = it.closest(".iconpick"), p = box.querySelector(".iconpick-panel"); p.hidden = !p.hidden; if (!p.hidden) { renderIconGrid(box); box.querySelector("[data-icon-q]").focus(); } return; }
+  const ip = t.closest("[data-icon-pick]");
+  if (ip) { setIcon(ip.closest(".iconpick"), ip.dataset.iconPick); return; }
   if (t.closest("#back,#sheet-back,[data-back]")) { goBack(); return; }
   const fa = t.closest("[data-frame-add]");
   if (fa) { const box = $("#s-add"); box.innerHTML = frameEditor(null, fa.dataset.frameAdd); box.querySelector("textarea").focus(); return; }
@@ -823,6 +852,7 @@ document.addEventListener("click", async (e) => {
 });
 
 document.addEventListener("input", (e) => {
+  if (e.target.matches?.("[data-icon-q]")) { renderIconGrid(e.target.closest(".iconpick")); return; }
   if (e.target.id === "q") { ui.q = e.target.value; $("#grid").innerHTML = charGrid(); }
 });
 
