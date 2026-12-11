@@ -158,7 +158,7 @@ function home() {
   ];
   const bigHtml = big.map(([k, n, icon, c, sub], i) => `<a class="mm-tile evg" data-c="${c}" href="#${k}" style="--i:${i}"><span class="mm-lab">${ic(icon)}<b>${n}</b></span></a>`).join("");
   return `<div class="wrap view-in">
-    <header class="home-head"><h1 class="home-title"><span>Crown</span><span>Nemesis</span></h1></header>
+    <header class="home-head"><h1 class="home-title"><span>Crown</span><span>Nemesis</span></h1><span class="logo" aria-hidden="true">${ic("crown")}</span></header>
     ${D.set.premise ? `<p class="premise">${esc(D.set.premise)}</p>` : ""}
     <div class="mm-big">${bigHtml}</div>
   </div>`;
