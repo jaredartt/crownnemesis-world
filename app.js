@@ -688,9 +688,11 @@ const NAV = [["home", "Main menu"], ...SECTIONS.map(([k, n]) => [k, n])];
 
 function setAcct() {
   const b = $("#acct");
-  b.innerHTML = session ? `${ic("logout")}<span>Sign out</span>` : `${ic("login")}<span>Sign in</span>`;
-  b.toggleAttribute("data-signout", !!session);
-  b.setAttribute("aria-label", session ? "Sign out" : "Sign in");
+  // Signed in: no button at all (there is no "Sign out"). Signed out: the Sign in button.
+  b.innerHTML = `${ic("login")}<span>Sign in</span>`;
+  b.removeAttribute("data-signout");
+  b.hidden = !!session;
+  b.setAttribute("aria-label", "Sign in");
 }
 function renderSection() {
   if (mounted) { try { mounted.unmount?.(); } catch (e) { console.error(e); } mounted = null; }

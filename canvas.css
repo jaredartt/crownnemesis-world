@@ -296,3 +296,4 @@ button.tag-link:hover{background:var(--hover);color:var(--ink)}
 .cv-sel.slim .cv-btn.close{position:static;width:40px;height:44px}
 .cv-sel.slim .sb-full{margin-top:8px;padding-top:12px;border-top:1px solid var(--line);display:grid;gap:10px;max-height:44vh;overflow:auto}
 .cv-sel.slim .sb-info{max-height:none;padding-right:0}
+.top-btn[hidden]{display:none}
