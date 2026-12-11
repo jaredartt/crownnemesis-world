@@ -259,3 +259,5 @@ button.mm{font-family:var(--display)}
 .ev-lab{transition:transform .7s var(--e),opacity .5s var(--e),box-shadow .35s var(--e),filter .25s,scale .45s var(--e)}
 .evg.dragging .ev-lab{scale:1.04;transition:box-shadow .35s var(--e),filter .25s,scale .45s var(--e)}
 .on-home #back{display:none}
+
+.evg.dragging .ev-arm,.evg.dragging .ev-mk{transition:none}

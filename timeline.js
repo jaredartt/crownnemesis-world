@@ -423,6 +423,13 @@ function tlEvMove(e) {
   // the label itself follows the pointer exactly
   const lw = tlV() ? 156 : m.w, lh = tlV() ? m.h : 57;
   n.lab.style.transform = `translate(${cx - lw / 2}px,${cy - lh / 2}px)`;
+  // the stem and the diamond follow the label too (no easing while it is held), so the shape never detaches
+  const near = Math.max(0, Math.abs(c) - thick / 2);
+  const rot = tlV() ? (side > 0 ? -90 : 90) : (side > 0 ? 0 : 180);
+  const armEdge = tlXY(a, side * near), mk = tlXY(a, 0);
+  n.arm.style.transform = `translate(${Math.round(armEdge.x - 20)}px,${Math.round(armEdge.y)}px) rotate(${rot}deg)`;
+  n.arm.style.height = `${Math.round(near)}px`;
+  n.mk.style.transform = `translate(${Math.round(mk.x - 8)}px,${Math.round(mk.y - 12)}px)`;
   // edge scroll: keep the canvas moving when the pointer nears the borders
   const r = TL.vp.rect(), edge = 60;
   let sx = 0, sy = 0;
