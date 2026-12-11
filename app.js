@@ -526,7 +526,7 @@ function fieldHtml(f, v, defaults) {
   }
   if (f.t === "icon") {
     const name = /^[a-z0-9-]+$/.test(v || "") ? v : "";
-    return `<div class="field"><span class="label">${esc(f.l)}</span><div class="iconpick" data-icon-field="${f.k}"><button class="iconpick-btn" type="button" data-icon-toggle>${ic(name || "mood-plus")}<span>${name ? esc(name) : "Choose an icon"}</span></button><input type="hidden" name="${f.k}" value="${esc(name)}"><div class="iconpick-panel" hidden><input class="input" type="search" placeholder="Search icons: sword, crown, fire, heart…" data-icon-q autocomplete="off"><div class="iconpick-grid"></div></div></div></div>`;
+    return `<div class="field"><span class="label">${esc(f.l)}</span><div class="iconpick" data-icon-field="${f.k}"><button class="iconpick-btn" type="button" data-icon-toggle aria-label="Choose an icon" title="Choose an icon">${ic(name || "mood-plus")}</button><input type="hidden" name="${f.k}" value="${esc(name)}"><div class="iconpick-panel" hidden><input class="input" type="search" placeholder="Search icons: sword, crown, fire, heart…" data-icon-q autocomplete="off"><div class="iconpick-grid"></div></div></div></div>`;
   }
   if (f.t === "hidden") return `<input type="hidden" name="${f.k}" value="${esc(v ?? "")}">`;
   if (f.t === "cast") {
@@ -536,6 +536,11 @@ function fieldHtml(f, v, defaults) {
   return "";
 }
 
+// Event editor: the icon button sits right next to the event name.
+function titleIconRow(d) {
+  const name = /^[a-z0-9-]+$/.test(d.icon || "") ? d.icon : "";
+  return `<div class="field"><div class="iconpick" data-icon-field="icon"><div class="titlerow"><button class="iconpick-btn" type="button" data-icon-toggle aria-label="Choose an icon" title="Choose an icon">${ic(name || "mood-plus")}</button><input class="input" id="f-title" name="title" value="${esc(d.title ?? "")}" required autocomplete="off" placeholder="Event name" aria-label="Event name"></div><input type="hidden" name="icon" value="${esc(name)}"><div class="iconpick-panel" hidden><input class="input" type="search" placeholder="Search icons: sword, crown, fire, heart…" data-icon-q autocomplete="off"><div class="iconpick-grid"></div></div></div></div>`;
+}
 function openEditor(table, row, extra = {}) {
   const cfg = SCHEMA[table];
   ed = { table, cfg, row, extra };
@@ -549,7 +554,11 @@ function openEditor(table, row, extra = {}) {
   }
   const data = row || base;
   $("#ed-body").innerHTML = `<form class="form" id="ed-form" novalidate><h2 id="ed-title">${row ? "Edit" : "New"} ${cfg.one}</h2>
-    ${cfg.fields.map((f) => fieldHtml(f, data[f.k], base)).join("")}
+    ${cfg.fields.map((f) => {
+      if (table === "timeline_events" && f.k === "title") return "";
+      if (table === "timeline_events" && f.k === "icon") return titleIconRow(data);
+      return fieldHtml(f, data[f.k], base);
+    }).join("")}
     <p class="msg" id="ed-msg" role="alert"></p>
     <div class="actions">${row ? `<button class="btn danger" type="button" data-del-row>${ic("trash")} Delete</button>` : ""}<span class="grow"></span><button class="btn" type="button" data-ed-cancel>Cancel</button><button class="btn primary" type="submit">${ic("device-floppy")} Save</button></div></form>`;
   if (!editor.open) editor.showModal();
@@ -736,7 +745,7 @@ async function renderIconGrid(box) {
 }
 function setIcon(box, name) {
   box.querySelector('input[type="hidden"]').value = name;
-  box.querySelector(".iconpick-btn").innerHTML = `${ic(name || "mood-plus")}<span>${name ? esc(name) : "Choose an icon"}</span>`;
+  box.querySelector(".iconpick-btn").innerHTML = ic(name || "mood-plus");
   box.querySelector(".iconpick-panel").hidden = true;
 }
 

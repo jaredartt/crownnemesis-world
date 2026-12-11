@@ -243,3 +243,8 @@ button.mm{font-family:var(--display)}
 .ip:hover{background:var(--soft);transform:scale(1.12)}
 .ip.on{background:#000;color:#fff}
 .iconpick-grid p{grid-column:1/-1}
+
+.titlerow{display:flex;gap:10px;align-items:stretch}
+.titlerow .input{flex:1;min-width:0;height:56px;font:500 1.15rem var(--display);letter-spacing:.03em}
+.titlerow .iconpick-btn{flex:none;width:56px;height:56px;padding:0;justify-content:center}
+.titlerow .iconpick-btn .ti{width:26px;height:26px}
