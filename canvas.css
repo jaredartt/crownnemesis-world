@@ -326,3 +326,10 @@ dialog:focus,dialog:focus-visible{outline:none}
 .btn.cf-yes{background:var(--red);color:#fff}
 .btn.cf-yes:hover{background:#7a2f30;color:#fff}
 @media (prefers-reduced-motion:reduce){#confirm[open]{animation:none}}
+
+/* messages sit above the canvas buttons, never on top of them */
+body.canvas-page #toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+body:has(.cv-sel.slim.on) #toast{bottom:calc(176px + env(safe-area-inset-bottom))}
+body:has(.cv-sel.on:not(.slim)) #toast{bottom:auto;top:calc(var(--bar) + 8px);transform:translate(-50%,-160%)}
+body:has(.cv-sel.on:not(.slim)) #toast.show{transform:translate(-50%,0)}
+#toast svg,#toast .ti{width:1.2em;height:1.2em}
