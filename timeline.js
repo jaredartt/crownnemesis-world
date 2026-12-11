@@ -6,7 +6,11 @@ TL.collapsed = new Set(JSON.parse(localStorage.getItem("cn_collapsed") || "[]"))
 const COLORS = { blue: "Calm", red: "Tension", yellow: "Uncertainty" };
 
 const tlV = () => TL.orient === "v";
-const TL_COL = 36;      // phone: distance from the line to the labels
+const TL_GAP = 20;      // empty space between the end of a stem and its diamond (about one diamond)
+const TL_COL = 56;      // phone: distance from the line to the labels
+const TL_MIN = 60;      // desktop: closest a label may sit to the line (beak + gap + diamond)
+// stem length for a label whose near edge is `d` from the line: it stops TL_GAP short of the diamond
+const tlArm = (d) => Math.max(0, Math.round(d - (tlV() ? 8 : 12) - TL_GAP));
 const TL_BAND = 46;     // phone: width of the episode band on the left of the line
 const tlBlockC = (a) => (tlV() ? { x: 22 + 75, y: a } : tlXY(a, 0)); // where a collapsed episode sits
 const tlXY = (a, c) => (tlV() ? { x: -c, y: a } : { x: a, y: -c });
@@ -112,7 +116,7 @@ function tlItems(over) {
     const m = TL.meas.get(ev.id) || { w: 160, h: 48 };
     const lift = Number(ev.lift) || 110;
     let side = lift < 0 ? -1 : 1;
-    let abs = Math.max(28, Math.abs(lift));
+    let abs = Math.max(TL_MIN, Math.abs(lift));
     if (V) { side = -1; abs = TL_COL; } // phone: the line is on the left and every event hangs on its right
     const len = V ? m.h : m.w, thick = V ? 156 : 57;
     if (g && TL.collapsed.has(g)) {
@@ -244,7 +248,7 @@ function tlRender() {
     }
     const edge = tlXY(p.a, side * abs);
     const rot = V ? (side > 0 ? -90 : 90) : (side > 0 ? 0 : 180);
-    n.arm.style.transform = `translate(${Math.round(edge.x - 20)}px,${Math.round(edge.y)}px) rotate(${rot}deg)`; n.arm.style.height = `${Math.round(abs)}px`;
+    n.arm.style.transform = `translate(${Math.round(edge.x - 20)}px,${Math.round(edge.y)}px) rotate(${rot}deg)`; n.arm.style.height = `${tlArm(abs)}px`;
     const mk = tlXY(p.a, 0);
     n.mk.style.transform = `translate(${Math.round(mk.x - 8)}px,${Math.round(mk.y - 12)}px)`;
   }
@@ -451,7 +455,7 @@ function tlEvMove(e) {
   const lifts = {};
   for (const id of d.ids) {
     const o = d.offs.get(id), mc = c + o.dc, x = D.events.find((q) => q.id === id);
-    lifts[id] = V ? Number(x.lift) : Math.round((mc >= 0 ? 1 : -1) * clamp(Math.abs(mc) - thick / 2, 28, 1200));
+    lifts[id] = V ? Number(x.lift) : Math.round((mc >= 0 ? 1 : -1) * clamp(Math.abs(mc) - thick / 2, TL_MIN, 1200));
   }
   d.over = { id: p.id, ids: d.ids, idx: cand.idx, group: cand.group, lifts };
   d.cx = cx; d.cy = cy;
@@ -474,7 +478,7 @@ function tlPlaceHeld(id, a, c) {
   const rot = V ? (side > 0 ? -90 : 90) : (side > 0 ? 0 : 180);
   const armEdge = tlXY(a, side * near), mk = tlXY(a, 0);
   n.arm.style.transform = `translate(${Math.round(armEdge.x - 20)}px,${Math.round(armEdge.y)}px) rotate(${rot}deg)`;
-  n.arm.style.height = `${Math.round(near)}px`;
+  n.arm.style.height = `${tlArm(near)}px`;
   n.mk.style.transform = `translate(${Math.round(mk.x - 8)}px,${Math.round(mk.y - 12)}px)`;
 }
 // where would an event dropped at along-axis position `a` land?
@@ -624,7 +628,7 @@ function tlCreateAt(sx, sy) {
   const cand = tlCandidate(a, -1);
   const list = tlOrdered();
   const thick = tlV() ? 156 : 57;
-  const abs = clamp(Math.abs(c) - thick / 2, 28, 600);
+  const abs = clamp(Math.abs(c) - thick / 2, TL_MIN, 600);
   const side = c >= 0 ? 1 : -1;
   const lift = tlV() ? 110 : Math.round(side * Math.max(70, abs));
   openEditor("timeline_events", null, { sort_order: sortBetween(list, cand.idx), chapter_id: cand.group, lift, color: "blue" });
