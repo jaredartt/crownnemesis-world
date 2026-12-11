@@ -494,7 +494,7 @@ const SCHEMA = {
     F("season", "number", "Season", { req: 1 }), F("number", "number", "Chapter number", { req: 1 }), F("title", "text", "Title", { req: 1 }), F("summary", "area", "Summary"), F("status", "select", "Status", { opts: OPT.chstatus, req: 1 }), F("location_id", "ref", "Set in", { ref: "locations" }), F("published_url", "text", "Link where it is published"), F("cover_url", "image", "Cover", { folder: "chapters" }), F("notes", "area", "Notes"), F("cast", "cast", "Cast")] },
   timeline_events: { one: "event", defaults: { color: "blue" }, fields: [
     F("title", "text", "Title", { req: 1 }), F("icon", "icon", "Icon"), F("color", "category", "Category", { opts: ["red", "blue", "yellow"], names: { blue: "Calm", red: "Tension", yellow: "Uncertainty" }, req: 1 }), F("description", "area", "Description"), F("ecast", "cast", "Characters"),
-    F("location_id", "ref", "Where", { ref: "locations" }), F("chapter_id", "ref", "Episode", { ref: "chapters" }), F("when_label", "text", "When (optional)"), F("sort_order", "hidden", "", { step: "any" }), F("lift", "hidden", "", { step: "any" })] },
+    F("location_id", "ref", "Where", { ref: "locations" }), F("chapter_id", "ref", "Episode", { ref: "chapters" }), F("sort_order", "hidden", "", { step: "any" }), F("lift", "hidden", "", { step: "any" })] },
   map_versions: { one: "map", defaults: { sort_order: 10 }, fields: [
     F("name", "text", "Name", { req: 1 }), F("image_url", "image", "Map image", { folder: "maps", req: 1 }), F("from_chapter_id", "ref", "Shows the world as of", { ref: "chapters" }), F("note", "area", "What changed"), F("sort_order", "number", "Order", { req: 1, step: "any" })] },
   location_versions: { one: "change", defaults: {}, fields: [
