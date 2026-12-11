@@ -156,7 +156,7 @@ function home() {
     ["episodes", "Episodes", "script", "green", plural(D.chapters.length, "episode", "episodes")],
     ["characters", "Characters", "users", "yellow", plural(D.characters.length, "character", "characters")],
   ];
-  const bigHtml = big.map(([k, n, icon, c, sub], i) => `<a class="mm-tile evg" data-c="${c}" href="#${k}" style="--i:${i}"><span class="mm-arm"></span><span class="mm-lab">${ic(icon)}<b>${n}</b></span><small>${sub}</small></a>`).join("");
+  const bigHtml = big.map(([k, n, icon, c, sub], i) => `<a class="mm-tile evg" data-c="${c}" href="#${k}" style="--i:${i}"><span class="mm-lab">${ic(icon)}<b>${n}</b></span></a>`).join("");
   return `<div class="wrap view-in">
     <header class="home-head"><h1 class="home-title"><span>Crown</span><span>Nemesis</span></h1>${editBtn("site", "premise")}</header>
     ${D.set.premise ? `<p class="premise">${esc(D.set.premise)}</p>` : isAdmin ? `<p class="premise">Add a short summary of the story with the pencil.</p>` : ""}
@@ -849,12 +849,14 @@ document.addEventListener("click", async (e) => {
     dr.disabled = true;
     try {
       const { table, row } = ed;
+      const before = table === "timeline_events" || table === "chapters" ? tlSnap() : null;
       await db.remove(table, row.id);
       if (row.portrait_url) deleteStored(row.portrait_url);
       if (table === "images") deleteStored(row.url);
       editor.close();
       if (table === "characters" && sheet.open) sheet.close();
       await refresh();
+      if (before) await tlCommit(`Delete ${table === "chapters" ? "episode" : "event"}`, before);
       toast(`${ed.cfg.one[0].toUpperCase() + ed.cfg.one.slice(1)} deleted`);
     } catch (err) { dr.disabled = false; setMsg(err.message); }
     return;
@@ -903,10 +905,12 @@ document.addEventListener("submit", async (e) => {
   try {
     if (form.id === "ed-form") {
       if (!form.reportValidity()) return;
+      const tlTable = ed.table === "timeline_events" || ed.table === "chapters", before = tlTable ? tlSnap() : null;
       const saved = await saveEditor(form);
       if (!saved) return;
       editor.close();
       await refresh();
+      if (before) await tlCommit(`${ed.row ? "Edit" : "Add"} ${ed.table === "chapters" ? "episode" : "event"}`, before);
       toast("Saved");
       if (ed.table === "characters" && !ed.row) location.hash = `#characters/${saved.slug}`;
     } else if (form.dataset.frameForm !== undefined) {

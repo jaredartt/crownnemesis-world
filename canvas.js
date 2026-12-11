@@ -25,7 +25,24 @@ class Viewport {
     e.removeEventListener("wheel", this._wheel); e.removeEventListener("pointerdown", this._down);
     e.removeEventListener("pointermove", this._move); e.removeEventListener("pointerup", this._up); e.removeEventListener("pointercancel", this._up);
   }
+  // Optional limits: o.bounds() returns the world rectangle the view may show ({x0,y0,x1,y1}); the canvas grows as content grows.
+  bound(x, y) {
+    const b = this.o.bounds?.(); if (!b) return { x, y };
+    const r = this.rect(), k = this.k;
+    const fit = (pos, size, lo, hi) => {
+      const vis = size / k;
+      if (hi - lo <= vis) return size / 2 - ((lo + hi) / 2) * k;
+      return -clamp(-pos / k, lo, hi - vis) * k;
+    };
+    return { x: fit(x, r.width, b.x0, b.x1), y: fit(y, r.height, b.y0, b.y1) };
+  }
+  limit() {
+    const p = this.bound(this.x, this.y);
+    if (p.x !== this.x) { this.x = p.x; this.vx = 0; this.tx = p.x; }
+    if (p.y !== this.y) { this.y = p.y; this.vy = 0; this.ty = p.y; }
+  }
   apply() {
+    this.limit();
     this.world.style.transform = `translate3d(${this.x}px,${this.y}px,0) scale(${this.k})`;
     this.o.onChange?.(this);
   }
@@ -42,7 +59,7 @@ class Viewport {
   // Smooth movement: the target moves at once, the view eases towards it (ease-out feel for mouse wheels).
   nudge(dx, dy) {
     cancelAnimationFrame(this.anim);
-    this.tx += dx; this.ty += dy;
+    const t = this.bound(this.tx + dx, this.ty + dy); this.tx = t.x; this.ty = t.y;
     if (!this.raf) this.raf = requestAnimationFrame(() => this.follow());
   }
   follow() {

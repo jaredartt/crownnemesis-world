@@ -39,9 +39,10 @@ function timelinePage() {
 function tlMount() {
   TL.orient = innerWidth < 760 ? "v" : "h";
   TL.sel.clear(); TL.nodes.clear(); TL.frames.clear(); TL.meas.clear(); TL.drag = TL.press = TL.hdr = TL.marq = null; TL.booted = false;
+  tlhLoad(); tlhButtons();
   const el = $("#cv");
   el.classList.toggle("v", tlV());
-  TL.vp = new Viewport(el, $("#cv-world"), { min: 0.3, max: 2.2, onChange: tlOnView, onPinch: () => { TL.press = TL.hdr = TL.marq = null; if (TL.drag) { TL.drag = null; tlRender(); } } });
+  TL.vp = new Viewport(el, $("#cv-world"), { min: 0.3, max: 2.2, bounds: () => TL.bounds, onChange: tlOnView, onPinch: () => { TL.press = TL.hdr = TL.marq = null; if (TL.drag) { TL.drag = null; tlRender(); } } });
   el.addEventListener("pointerdown", tlDown);
   el.addEventListener("contextmenu", tlContext);
   el.addEventListener("dblclick", tlDbl);
@@ -59,6 +60,7 @@ function tlMount() {
   });
 }
 function tlUnmount() {
+  const tt = $("#top-tools"); if (tt) tt.innerHTML = "";
   TL.vp?.destroy(); TL.vp = null;
   window.removeEventListener("pointermove", tlMove); window.removeEventListener("pointerup", tlUp); window.removeEventListener("pointercancel", tlUp);
   window.removeEventListener("keydown", tlKey); window.removeEventListener("resize", tlResize);
@@ -165,6 +167,22 @@ function tlLayout(items) {
   return { items: done, frames, pos, extent };
 }
 
+// The canvas only reaches a little past what exists: about one screen beyond the first/last event and the highest/lowest label.
+// Add or move events outward and it grows with them.
+function tlBounds(L) {
+  const V = tlV(), r = TL.vp?.rect(); if (!r) return;
+  let a0 = 0, a1 = 0, up = 120, dn = 120;
+  if (L.items.length) { a0 = L.extent[0]; a1 = L.extent[1]; }
+  for (const it of L.items) {
+    if (it.kind === "blk") continue;
+    if (it.side > 0) up = Math.max(up, it.abs + it.thick); else dn = Math.max(dn, it.abs + it.thick);
+  }
+  for (const f of L.frames) if (!f.collapsed) { up = Math.max(up, f.H); dn = Math.max(dn, f.B || 0); }
+  const ma = (V ? r.height : r.width) * 0.6 + 100, mc = (V ? r.width : r.height) * 0.7 + 60;
+  const p = tlXY(a0 - ma, up + mc), q = tlXY(a1 + ma, -(dn + mc));
+  TL.bounds = { x0: Math.min(p.x, q.x), x1: Math.max(p.x, q.x), y0: Math.min(p.y, q.y), y1: Math.max(p.y, q.y) };
+}
+
 /* ---------- DOM ---------- */
 function tlSync(world) {
   const ids = new Set(D.events.map((e) => e.id));
@@ -226,6 +244,7 @@ function tlRender() {
     n.mk.style.transform = `translate(${Math.round(mk.x - 8)}px,${Math.round(mk.y - 12)}px)`;
   }
   tlFrames(L);
+  tlBounds(L);
   const empty = $("#cv-empty"); if (empty) empty.hidden = D.events.length > 0;
   tlSelUI();
 }
@@ -385,6 +404,8 @@ function tlKey(e) {
   if (e.key === " ") { TL.space = e.type === "keydown"; e.preventDefault(); }
   if (e.key === "Escape") { TL.sel.clear(); hideMenu(); tlRender(); }
   if (e.key === "0") tlFit();
+  if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); tlhStep(e.shiftKey ? "redo" : "undo"); }
+  if (e.type === "keydown" && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); tlhStep("redo"); }
 }
 window.addEventListener("keyup", (e) => { if (e.key === " ") TL.space = false; });
 
@@ -455,6 +476,7 @@ function sortBetween(list, idx) {
   return (p + n) / 2;
 }
 async function tlDrop() {
+  const before = tlSnap();
   const d = TL.drag; TL.drag = null;
   const ev = d.ev, o = d.over;
   if (!o) { tlRender(); return; }
@@ -465,6 +487,7 @@ async function tlDrop() {
   try {
     await db.update("timeline_events", ev.id, patch);
     await tlTidyEpisodes();
+    await tlCommit("Move event", before);
   } catch (err) { toast(err.message, true); await refresh(); }
 }
 
@@ -473,13 +496,13 @@ function tlHdrMove(e) {
   const p = TL.press, w = tlPointerWorld(e), w0 = TL.vp.toWorld(p.sx, p.sy);
   const dCross = tlV() ? -(w.x - w0.x) : -(w.y - w0.y);
   const H = clamp(p.H0 + dCross, p.need, 1600);
-  TL.hdr = { ep: p.ep, H };
+  TL.hdr = { ep: p.ep, H, snap: TL.hdr?.snap || tlSnap() };
   D.chap[p.ep].frame_h = H;
   tlRender();
 }
 async function tlHdrDrop() {
   const h = TL.hdr; TL.hdr = null;
-  try { await db.update("chapters", h.ep, { frame_h: Math.round(h.H) }); } catch (err) { toast(err.message, true); }
+  try { await db.update("chapters", h.ep, { frame_h: Math.round(h.H) }); await tlCommit("Resize episode", h.snap); } catch (err) { toast(err.message, true); }
 }
 
 /* ---- marquee ---- */
@@ -578,16 +601,18 @@ function tlCreateAt(sx, sy) {
 }
 async function tlRecolor(color) {
   const s = tlSelected(); if (!s.length) return;
+  const before = tlSnap();
   s.forEach((e) => (e.color = color));
   tlRender(); hideMenu();
-  try { await api(`/rest/v1/timeline_events?id=in.(${s.map((e) => e.id).join(",")})`, { method: "PATCH", body: { color } }); } catch (err) { toast(err.message, true); await refresh(); }
+  try { await api(`/rest/v1/timeline_events?id=in.(${s.map((e) => e.id).join(",")})`, { method: "PATCH", body: { color } }); await tlCommit("Change category", before); } catch (err) { toast(err.message, true); await refresh(); }
 }
 async function tlDeleteSelected() {
   const s = tlSelected(); if (!s.length) return;
+  const before = tlSnap();
   const ids = s.map((e) => e.id);
   D.events = D.events.filter((e) => !ids.includes(e.id)); TL.sel.clear();
   tlRender();
-  try { await api(`/rest/v1/timeline_events?id=in.(${ids.join(",")})`, { method: "DELETE" }); await tlTidyEpisodes(); toast(ids.length > 1 ? "Events deleted" : "Event deleted"); } catch (err) { toast(err.message, true); await refresh(); }
+  try { await api(`/rest/v1/timeline_events?id=in.(${ids.join(",")})`, { method: "DELETE" }); await tlTidyEpisodes(); await tlCommit(ids.length > 1 ? "Delete events" : "Delete event", before); toast(ids.length > 1 ? "Events deleted" : "Event deleted"); } catch (err) { toast(err.message, true); await refresh(); }
 }
 function tlToggle(ep) {
   TL.collapsed.has(ep) ? TL.collapsed.delete(ep) : TL.collapsed.add(ep);
@@ -598,6 +623,7 @@ function tlToggle(ep) {
 async function tlMakeEpisode() {
   if (!tlCanMakeEpisode()) { toast("Pick events that sit next to each other and are not in an episode yet.", true); return; }
   const s = tlSelected().sort((a, b) => Number(a.sort_order) - Number(b.sort_order));
+  const before = tlSnap();
   try {
     const n = D.chapters.reduce((m, c) => (c.season === 1 ? Math.max(m, c.number) : m), 0) + 1;
     const ch = await db.insert("chapters", { season: 1, number: n + 1000, title: `Episode ${n}`, status: "planned" });
@@ -606,14 +632,16 @@ async function tlMakeEpisode() {
     s.forEach((e) => (e.chapter_id = ch.id));
     TL.sel.clear(); tlRender();
     await tlTidyEpisodes();
+    await tlCommit("Create episode", before);
     toast("Episode created");
   } catch (err) { toast(err.message, true); await refresh(); }
 }
 async function tlDeleteEpisode(ep) {
+  const before = tlSnap();
   D.events.forEach((e) => { if (e.chapter_id === ep) e.chapter_id = null; });
   D.chapters = D.chapters.filter((c) => c.id !== ep); delete D.chap[ep]; TL.collapsed.delete(ep);
   tlRender();
-  try { await db.remove("chapters", ep); await tlTidyEpisodes(); toast("Episode deleted. Its events are still there."); } catch (err) { toast(err.message, true); await refresh(); }
+  try { await db.remove("chapters", ep); await tlTidyEpisodes(); await tlCommit("Delete episode", before); toast("Episode deleted. Its events are still there."); } catch (err) { toast(err.message, true); await refresh(); }
 }
 // Keeps episode numbers equal to their place on the line, and drops episodes that ended up empty and unwritten.
 let tidying = false;
@@ -637,6 +665,113 @@ async function tlTidyEpisodes() {
     }
     tlRender();
   } catch (err) { console.warn(err); } finally { tidying = false; }
+}
+
+
+/* ---------- undo / redo ----------
+   Up to 20 steps, kept in site_settings.timeline_history so they survive a reload, signing out/in and other devices.
+   A step lists exactly which rows changed (before / after) in the timeline tables, so undo and redo just write those rows back. */
+const TLH_T = { timeline_events: { d: "events", pk: ["id"] }, chapters: { d: "chapters", pk: ["id"] }, script_frames: { d: "frames", pk: ["id"] }, timeline_event_characters: { d: "ecc", pk: ["event_id", "character_id"] }, chapter_characters: { d: "cc", pk: ["chapter_id", "character_id"] } };
+const TLH = { undo: [], redo: [], busy: false, saving: null };
+const tlhKey = (t, r) => TLH_T[t].pk.map((k) => r[k]).join(":");
+function tlSnap() {
+  const o = {};
+  for (const [t, m] of Object.entries(TLH_T)) { o[t] = new Map(); for (const r of D[m.d] || []) o[t].set(tlhKey(t, r), JSON.parse(JSON.stringify(r))); }
+  return o;
+}
+function tlDiff(a, b) {
+  const out = [];
+  for (const t of Object.keys(TLH_T)) {
+    const keys = new Set([...a[t].keys(), ...b[t].keys()]);
+    for (const k of keys) {
+      const x = a[t].get(k), y = b[t].get(k);
+      if (!x && y) out.push({ t, b: null, a: y });
+      else if (x && !y) out.push({ t, b: x, a: null });
+      else if (JSON.stringify(x) !== JSON.stringify(y)) {
+        const pk = Object.fromEntries(TLH_T[t].pk.map((p) => [p, x[p]])), bb = { ...pk }, aa = { ...pk };
+        for (const f of new Set([...Object.keys(x), ...Object.keys(y)])) if (JSON.stringify(x[f]) !== JSON.stringify(y[f])) { bb[f] = x[f]; aa[f] = y[f]; }
+        out.push({ t, b: bb, a: aa, u: 1 });
+      }
+    }
+  }
+  return out;
+}
+async function tlReloadScope() {
+  const [events, chapters, frames, ecc, cc] = await Promise.all([
+    get("timeline_events", "select=*&order=sort_order"), get("chapters", "select=*&order=season,number"), get("script_frames", "select=*&order=sort_order,id"),
+    get("timeline_event_characters", "select=*"), get("chapter_characters", "select=*"),
+  ]);
+  Object.assign(D, { events, chapters, frames, ecc, cc });
+  D.chap = Object.fromEntries(chapters.map((c) => [c.id, c]));
+}
+function tlhLoad() {
+  if (TLH.saving) return;
+  try { const j = JSON.parse(D.set?.timeline_history || "{}"); TLH.undo = Array.isArray(j.u) ? j.u : []; TLH.redo = Array.isArray(j.r) ? j.r : []; } catch { TLH.undo = []; TLH.redo = []; }
+}
+function tlhSave() {
+  const body = JSON.stringify({ u: TLH.undo, r: TLH.redo });
+  D.set = D.set || {}; D.set.timeline_history = body;
+  const p = db.setting("timeline_history", body).catch((e) => console.warn("history not saved", e)).finally(() => { if (TLH.saving === p) TLH.saving = null; });
+  TLH.saving = p;
+}
+// Call after a change has been written to the database. `before` comes from tlSnap() taken before the change.
+async function tlCommit(label, before) {
+  if (!isAdmin || !before) return;
+  try {
+    await tlReloadScope();
+    const ch = tlDiff(before, tlSnap());
+    if (ch.length) { TLH.undo.push({ l: label, c: ch }); TLH.undo = TLH.undo.slice(-20); TLH.redo = []; tlhSave(); }
+    tlRender();
+  } catch (e) { console.warn(e); }
+  tlhUI();
+}
+function tlhUI() {
+  const u = $("#tl-undo"), r = $("#tl-redo"); if (!u || !r) return;
+  u.disabled = !TLH.undo.length || TLH.busy; r.disabled = !TLH.redo.length || TLH.busy;
+  u.title = TLH.undo.length ? `Undo: ${TLH.undo[TLH.undo.length - 1].l}` : "Undo";
+  r.title = TLH.redo.length ? `Redo: ${TLH.redo[TLH.redo.length - 1].l}` : "Redo";
+}
+function tlhButtons() {
+  const t = $("#top-tools"); if (!t) return;
+  t.innerHTML = `<button class="dia-out" id="tl-undo" type="button" aria-label="Undo" title="Undo" disabled>${ic("arrow-back-up")}</button><button class="dia-out" id="tl-redo" type="button" aria-label="Redo" title="Redo" disabled>${ic("arrow-forward-up")}</button>`;
+  $("#tl-undo").addEventListener("click", () => tlhStep("undo"));
+  $("#tl-redo").addEventListener("click", () => tlhStep("redo"));
+  tlhUI();
+}
+async function tlhStep(dir) {
+  if (TLH.busy) return;
+  if (!isAdmin) { toast(session ? "This account can't edit yet." : "Sign in (top-right) to undo or redo.", true); return; }
+  const from = dir === "undo" ? TLH.undo : TLH.redo;
+  const step = from[from.length - 1]; if (!step) return;
+  TLH.busy = true; tlhUI(); TL.sel.clear(); hideMenu();
+  const tgt = dir === "undo" ? "b" : "a", cur = dir === "undo" ? "a" : "b";
+  const filt = (t, r) => TLH_T[t].pk.map((k) => `${k}=eq.${r[k]}`).join("&");
+  const base = (t) => `/rest/v1/${t}`;
+  const ch = step.c, ops = (f) => ch.filter(f);
+  try {
+    const ins = (t) => ops((c) => c.t === t && c[tgt] && !c[cur]);
+    const upd = (t) => ops((c) => c.t === t && c[tgt] && c[cur]);
+    const del = (t) => ops((c) => c.t === t && !c[tgt] && c[cur]);
+    const fix = [];
+    for (const c of ins("chapters")) { fix.push([c[tgt].id, c[tgt].number]); await api(base("chapters"), { method: "POST", body: { ...c[tgt], number: 300000 + c[tgt].id } }); }
+    for (const t of ["timeline_events", "script_frames"]) for (const c of ins(t)) await api(base(t), { method: "POST", body: c[tgt] });
+    for (const c of upd("chapters")) if ("number" in c[tgt]) { fix.push([c[tgt].id, c[tgt].number]); await api(`${base("chapters")}?id=eq.${c[tgt].id}`, { method: "PATCH", body: { number: 100000 + c[tgt].id } }); }
+    for (const t of ["chapters", "timeline_events", "script_frames"]) for (const c of upd(t)) {
+      const { id, number, ...rest } = c[tgt];
+      if (Object.keys(rest).length) await api(`${base(t)}?id=eq.${id}`, { method: "PATCH", body: rest });
+    }
+    for (const t of ["timeline_event_characters", "chapter_characters"]) {
+      for (const c of ins(t)) await api(base(t), { method: "POST", body: c[tgt] });
+      for (const c of del(t)) await api(`${base(t)}?${filt(t, c[cur])}`, { method: "DELETE" });
+    }
+    for (const t of ["script_frames", "timeline_events", "chapters"]) for (const c of del(t)) await api(`${base(t)}?${filt(t, c[cur])}`, { method: "DELETE" });
+    for (const [id, number] of fix) await api(`${base("chapters")}?id=eq.${id}`, { method: "PATCH", body: { number } });
+    from.pop(); (dir === "undo" ? TLH.redo : TLH.undo).push(step);
+    tlhSave();
+    toast(`${dir === "undo" ? "Undone" : "Redone"}: ${step.l}`);
+  } catch (err) { toast(err.message, true); }
+  try { await tlReloadScope(); } catch {}
+  TLH.busy = false; tlRender(); tlhUI();
 }
 
 /* ---- hooks used by app.js ---- */
