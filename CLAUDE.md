@@ -56,12 +56,22 @@ Read `notes` where `category='meta'` too (how Jared likes to work). Then answer 
   *design or structure* changes; adding lore is database-only.
 - The key in `app.js` is the Supabase **publishable** key: public by design. Never put a secret/service key in this repo.
 
-## Design (Jared's brief; keep it when editing the site)
-White background, very minimalist and modern, lots of space and margin, small tasteful animations (CSS only, they
-must respect `prefers-reduced-motion`), colour palette: soft warm black (`--ink`) + white + warm greys, **blue** (`--accent`, #3b8cff) as the secondary colour (was orange; blue "for now"), **purple** (`--violet`) only for tiny accents (focus ring, nav dot, switch). No other hues.
-Fonts, self-hosted in `fonts/`: **Cinzel (600, classical Greek-inscription feel) for titles and subtitles, Quicksand Regular (400) for everything else**.
-No bold anywhere else. Do not add credits, "made by" lines or developer notes to the site. Tokens are at the top of `style.css`.
-Characters open in a sheet at `#section/slug` (shareable links).
+## Design (Jared's Figma, file `Ep5Mk1trEgBVAiElwmJLGZ`, frame "this one", node 1:65; keep it when editing the site)
+Heavenly, professional fantasy. White background, **Cinzel Medium (500) for titles/labels, Lexend Regular (400) for everything else**, self-hosted in `fonts/`.
+Palette comes from the Figma: rail `#F2EFF7`; blue event `#383764` (marker `#B5A7FF`), red `#5E2424` (`#FF6F72`), yellow/olive `#645D37` (`#F6C172`); black frames. Tokens at the top of `style.css`.
+Everything animates with ease-out (`--ease` / `--e` = cubic-bezier(.16,1,.3,1)), CSS only, respecting `prefers-reduced-motion`.
+Icons: only Tabler (`ic()`), diamonds/beaks are CSS (clip-path, radial gradients) because the Figma draws them.
+No credits, "made by" lines or developer notes on the site.
+**Structure**: landing = `#map` (Map of Terrestria). Every page has the top-left diamond "Main menu" button (`#home` = menu with tiles).
+Canvas pages (infinite, pan/zoom, `canvas.js` Viewport engine): **Timeline** (`timeline.js`, `canvas.css`) and **Map** (`map.js`).
+They register in `window.PAGE_HOOKS` (`page, mount, unmount, refresh, canvas`) and `app.js` renders them. Script order: canvas.js, timeline.js, map.js, app.js.
+Timeline: events (`timeline_events`: sort_order = place on the line, lift = signed px above(+)/below(-) the line, color blue|red|yellow, chapter_id = episode).
+Episodes = `chapters` rows (frame_h = frame height); episode number = rank on the line, synced automatically (two-phase update because of UNIQUE(season,number)).
+Collapsed episodes are remembered in localStorage `cn_collapsed`. Phone (<760px) turns the timeline vertical.
+Map: `map_versions` (image + "as of episode"), `map_pins` (x,y in % of image), `location_versions` (a place's name/ruler/summary from an episode on),
+`character_places` (where a character lives from an episode on). Characters page has search + class/place filters (`characters.class`).
+Editing is admin-only and happens on the site (right-click / long-press on the timeline; pencil buttons elsewhere).
+The old Chapters page is gone (episodes live on the timeline).
 
 ## When Jared tells you lore
 Write it to the database right away (insert/update), tell him in one or two lines what you saved, and

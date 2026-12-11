@@ -6,17 +6,17 @@ const SUPABASE_KEY = "sb_publishable_55qpezHAtmhYlrlJLA45wQ__adoQnsP";
 const BUCKET = "story-images";
 
 const SECTIONS = [
-  ["characters", "Characters", "users", "characters"],
-  ["gods", "Gods", "sun", "gods"],
-  ["crowns", "Crowns", "crown", "crowns"],
-  ["places", "Places", "map-pin", "locations"],
-  ["timeline", "Timeline", "timeline", "timeline_events"],
-  ["chapters", "Chapters", "books", "chapters"],
-  ["drafts", "Drafts", "git-fork", "story_versions"],
-  ["gallery", "Gallery", "photo", "images"],
-  ["lore", "Lore", "bookmarks", "notes"],
-  ["production", "Production", "hourglass", "production_steps"],
-  ["updates", "Updates", "history", "updates"],
+  ["map", "Map", "map-2"],
+  ["timeline", "Timeline", "timeline"],
+  ["characters", "Characters", "users"],
+  ["gods", "Gods", "sun"],
+  ["crowns", "Crowns", "crown"],
+  ["places", "Places", "map-pin"],
+  ["drafts", "Drafts", "git-fork"],
+  ["gallery", "Gallery", "photo"],
+  ["lore", "Lore", "bookmarks"],
+  ["production", "Production", "hourglass"],
+  ["updates", "Updates", "history"],
 ];
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -84,10 +84,10 @@ const db = {
 /* ===================== Data ===================== */
 const D = {};
 let cur = null;
-const ui = { filter: "all", q: "" };
+const ui = { filter: "all", q: "", cls: "", from: "" };
 
 async function load() {
-  const [characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc, settings, versions, fragments, steps] = await Promise.all([
+  const [characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc, settings, versions, fragments, steps, ecc, maps, pins, lvers, cplaces] = await Promise.all([
     get("characters", "select=*&order=sort_order,name"),
     get("locations", "select=*&order=name"),
     get("gods", "select=*&order=name"),
@@ -102,8 +102,13 @@ async function load() {
     get("story_versions", "select=*&order=sort_order,id").catch(() => []),
     get("fragments", "select=*&order=sort_order,id").catch(() => []),
     get("production_steps", "select=*&order=plan.desc,sort_order").catch(() => []),
+    get("timeline_event_characters", "select=*").catch(() => []),
+    get("map_versions", "select=*&order=sort_order,id").catch(() => []),
+    get("map_pins", "select=*").catch(() => []),
+    get("location_versions", "select=*&order=id").catch(() => []),
+    get("character_places", "select=*&order=id").catch(() => []),
   ]);
-  Object.assign(D, { characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc, versions, fragments, steps });
+  Object.assign(D, { characters, locations, gods, crowns, relationships, chapters, events, notes, images, cc, versions, fragments, steps, ecc, maps, pins, lvers, cplaces });
   D.set = Object.fromEntries(settings.map((s) => [s.key, s.value]));
   D.char = Object.fromEntries(characters.map((c) => [c.id, c]));
   D.slug = Object.fromEntries(characters.map((c) => [c.slug, c]));
@@ -154,50 +159,50 @@ function home() {
     gods: plural(D.gods.length, "god", "gods"),
     crowns: plural(D.crowns.length, "crown", "crowns"),
     places: plural(D.locations.length, "place", "places"),
-    timeline: plural(D.events.length, "event", "events"),
-    chapters: plural(D.chapters.length, "chapter", "chapters"),
     drafts: plural(D.versions.length, "version", "versions"),
     gallery: plural(D.images.length, "image", "images"),
     lore: plural(D.notes.length, "note", "notes"),
     production: "Hours per episode",
-    updates: "Every change, newest first",
+    updates: "Every change",
   };
-  const tones = SECTIONS.map(() => ["var(--soft)", "var(--ink)"]);
-  const tiles = SECTIONS.map(([k, n, icon], i) => `<a class="tile" href="#${k}" style="--tone:${tones[i][0]};--tone-ink:${tones[i][1]}">${ic("arrow-up-right", "outline", "corner")}${ic(icon, "outline", "big")}<span><h3>${n}</h3><p>${counts[k]}</p></span></a>`).join("");
-
+  const big = [
+    ["map", "Map", "map-2", "blue", "The world, country by country"],
+    ["timeline", "Timeline", "timeline", "red", plural(D.events.length, "event", "events")],
+    ["characters", "Characters", "users", "yellow", plural(D.characters.length, "character", "characters")],
+  ];
+  const bigHtml = big.map(([k, n, icon, c, sub], i) => `<a class="mm-tile evg" data-c="${c}" href="#${k}" style="--i:${i}"><span class="mm-lab">${ic(icon)}<b>${n}</b></span><span class="mm-arm"></span><span class="mm-dia"></span><small>${sub}</small></a>`).join("");
+  const rest = SECTIONS.filter(([k]) => !["map", "timeline", "characters"].includes(k)).map(([k, n, icon], i) => `<a class="mm-link" href="#${k}" style="--i:${i + 3}">${ic(icon)}<span>${n}</span><small>${counts[k] ?? ""}</small></a>`).join("");
   const open_ = D.notes.filter((n) => (n.category === "todo" || n.category === "mystery") && n.status === "open").slice(0, 6);
   const todo = open_.length ? `<h2 class="section-title">Open questions</h2><div class="list">${open_.map((n) => `<a class="item" href="#lore">${ic(n.category === "todo" ? "list-check" : "help-circle")}<span class="grow"><h3>${esc(n.title)}</h3>${n.body ? `<p>${esc(n.body)}</p>` : ""}</span></a>`).join("")}</div>` : "";
-
-  const SEC = { characters: "characters", locations: "places", gods: "gods", crowns: "crowns", timeline_events: "timeline", chapters: "chapters", notes: "lore" };
-  const recent = [
-    ...D.characters.map((x) => ({ s: "characters", title: x.name, at: x.updated_at, href: `#characters/${x.slug}`, icon: "users" })),
-    ...D.locations.map((x) => ({ s: "locations", title: x.name, at: x.updated_at, href: "#places", icon: "map-pin" })),
-    ...D.gods.map((x) => ({ s: "gods", title: x.name, at: x.updated_at, href: "#gods", icon: "sun" })),
-    ...D.crowns.map((x) => ({ s: "crowns", title: x.name, at: x.updated_at, href: "#crowns", icon: "crown" })),
-    ...D.events.map((x) => ({ s: "timeline_events", title: x.title, at: x.updated_at, href: "#timeline", icon: "timeline" })),
-    ...D.chapters.map((x) => ({ s: "chapters", title: x.title, at: x.updated_at, href: "#chapters", icon: "books" })),
-    ...D.notes.map((x) => ({ s: "notes", title: x.title, at: x.updated_at, href: "#lore", icon: "bookmarks" })),
-  ].sort((a, b) => new Date(b.at) - new Date(a.at)).slice(0, 6);
-  const recentHtml = recent.length ? `<h2 class="section-title">Recently edited</h2><div class="list">${recent.map((r) => `<a class="item" href="${r.href}">${ic(r.icon)}<span class="grow"><h3>${esc(r.title)}</h3><p>${esc(SEC[r.s])}</p></span><small>${esc(ago(r.at))}</small></a>`).join("")}</div>` : "";
-
   return `<div class="wrap view-in">
     <header class="home-head"><h1 class="home-title"><span>Crown</span><span>Nemesis</span></h1>${editBtn("site", "premise")}</header>
     ${D.set.premise ? `<p class="premise">${esc(D.set.premise)}</p>` : isAdmin ? `<p class="premise">Add a short summary of the story with the pencil.</p>` : ""}
-    <div class="tiles">${tiles}</div>${todo}${recentHtml}
+    <div class="mm-big">${bigHtml}</div>
+    <nav class="mm-links" aria-label="More">${rest}</nav>
+    ${todo}
+    <div class="mm-foot">${isAdmin ? `<button class="btn" type="button" data-signout>${ic("logout")} Sign out</button>` : session ? `<button class="btn" type="button" data-signout>${ic("logout")} Sign out</button>` : `<button class="btn" type="button" id="acct2">${ic("login")} Sign in</button>`}</div>
   </div>`;
 }
 
 function charGrid() {
   const q = ui.q.trim().toLowerCase();
-  const list = D.characters.filter((c) => (ui.filter === "all" || c.kind === ui.filter) && (!q || `${c.name} ${c.alias || ""} ${c.role || ""}`.toLowerCase().includes(q)));
+  const list = D.characters.filter((c) => (ui.filter === "all" || c.kind === ui.filter)
+    && (!ui.cls || (c.class || "") === ui.cls) && (!ui.from || String(c.home_id) === ui.from)
+    && (!q || `${c.name} ${c.alias || ""} ${c.role || ""} ${c.class || ""} ${D.loc[c.home_id]?.name || ""}`.toLowerCase().includes(q)));
   if (!list.length) return D.characters.length ? `<div class="empty"><p>No one matches that.</p></div>` : emptyBox("No characters yet.", "characters", "New character");
-  return `<div class="grid">${list.map((c, i) => open(c.slug, `<span class="art" style="${toneStyle(c)}">${photo(c) || `<b>${initial(c)}</b>`}</span><span class="info"><h3>${esc(c.name)}</h3>${c.role ? `<span class="role">${esc(c.role)}</span>` : ""}${tags(c)}</span>`, "card").replace('class="card"', `class="card" style="--i:${i}"`)).join("")}</div>`;
+  return `<div class="grid">${list.map((c, i) => open(c.slug, `<span class="art" style="${toneStyle(c)}">${photo(c) || `<b>${initial(c)}</b>`}</span><span class="info"><h3>${esc(c.name)}</h3>${c.role || c.class ? `<span class="role">${esc([c.role, c.class].filter(Boolean).join(" · "))}</span>` : ""}${tags(c)}</span>`, "card").replace('class="card"', `class="card" style="--i:${i}"`)).join("")}</div>`;
 }
 const filterChips = () => ["all", ...new Set(D.characters.map((c) => c.kind).filter(Boolean))].map((k) => `<button class="chip ${k === ui.filter ? "on" : ""}" type="button" data-filter="${esc(k)}" aria-pressed="${k === ui.filter}">${label(k)}</button>`).join("");
+const selectOpts = (items, cur, all) => `<option value="">${all}</option>${items.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(cur) ? "selected" : ""}>${esc(t)}</option>`).join("")}`;
 
 function characters() {
+  const classes = [...new Set(D.characters.map((c) => c.class).filter(Boolean))].sort().map((c) => [c, c]);
+  const homes = [...new Set(D.characters.map((c) => c.home_id).filter(Boolean))].map((id) => [id, D.loc[id]?.name]).filter((x) => x[1]).sort((x, y) => x[1].localeCompare(y[1]));
   return `<div class="wrap view-in">${pageHead("Characters", plural(D.characters.length, "character", "characters"), newBtn("characters", "New character"))}
-    <div class="tools"><div class="chips" id="chips">${filterChips()}</div><label class="searchbox">${ic("search")}<input class="search" id="q" type="search" placeholder="Search" aria-label="Search characters" value="${esc(ui.q)}" autocomplete="off"></label></div>
+    <div class="tools"><label class="searchbox">${ic("search")}<input class="search" id="q" type="search" placeholder="Search by name, class or place" aria-label="Search characters" value="${esc(ui.q)}" autocomplete="off"></label>
+    <select class="input pick-sel" data-sel="cls" aria-label="Class">${selectOpts(classes, ui.cls, "Any class")}</select>
+    <select class="input pick-sel" data-sel="from" aria-label="Place of birth">${selectOpts(homes, ui.from, "Any place")}</select></div>
+    <div class="chips" id="chips" style="margin:-18px 0 32px">${filterChips()}</div>
     <div id="grid">${charGrid()}</div></div>`;
 }
 
@@ -236,31 +241,6 @@ function places() {
   const block = (l) => `<section class="place">${editBtn("locations", l.id)}<span class="tag kind">${label(l.kind)}</span><h2>${esc(l.name)}</h2>${l.summary ? `<p>${esc(l.summary)}</p>` : ""}${l.description ? `<p>${esc(l.description)}</p>` : ""}${l.ruler ? `<p>Ruled by ${esc(l.ruler)}</p>` : ""}${people(l.id)}
     ${kids(l.id).length ? `<div class="subplaces">${kids(l.id).map((k) => `<div class="sub">${editBtn("locations", k.id)}<span class="tag">${label(k.kind)}</span><h3>${esc(k.name)}</h3>${k.summary ? `<p>${esc(k.summary)}</p>` : ""}${k.description ? `<p>${esc(k.description)}</p>` : ""}${people(k.id)}</div>`).join("")}</div>` : ""}</section>`;
   return `<div class="wrap view-in">${pageHead("Places", plural(D.locations.length, "place", "places"), newBtn("locations", "New place"))}${roots.length ? `<div class="places">${roots.map(block).join("")}</div>` : emptyBox("No places yet.", "locations", "New place")}</div>`;
-}
-
-function timeline() {
-  const eras = [];
-  D.events.forEach((e) => {
-    const name = e.era || "Timeline";
-    let g = eras.find((x) => x.name === name);
-    if (!g) eras.push((g = { name, items: [] }));
-    g.items.push(e);
-  });
-  let i = 0;
-  const html = eras.map((g) => `<section class="era"><h2>${esc(g.name)}</h2><div class="events">${g.items.map((e) => `<article class="event" style="--i:${i++}">${editBtn("timeline_events", e.id)}${e.when_label ? `<span class="tag">${esc(e.when_label)}</span>` : ""}<h3>${esc(e.title)}</h3>${e.description ? `<p>${esc(e.description)}</p>` : ""}${e.location_id && D.loc[e.location_id] ? `<div class="tags"><span class="tag">${ic("map-pin")}${esc(D.loc[e.location_id].name)}</span></div>` : ""}</article>`).join("")}</div></section>`).join("");
-  return `<div class="wrap view-in">${pageHead("Timeline", plural(D.events.length, "event", "events"), newBtn("timeline_events", "New event"))}${html || emptyBox("No events yet.", "timeline_events", "New event")}</div>`;
-}
-
-function chapters() {
-  const head = pageHead("Chapters", plural(D.chapters.length, "chapter", "chapters"), newBtn("chapters", "New chapter"));
-  if (!D.chapters.length) return `<div class="wrap view-in">${head}${emptyBox("No chapters yet.", "chapters", "New chapter")}</div>`;
-  const seasons = [...new Set(D.chapters.map((c) => c.season))];
-  let i = 0;
-  return `<div class="wrap view-in">${head}${seasons.map((s) => `<h2 class="season">Season ${s}</h2><div class="chapters">${D.chapters.filter((c) => c.season === s).map((c) => {
-    const cast = D.cc.filter((x) => x.chapter_id === c.id).map((x) => D.char[x.character_id]).filter(Boolean);
-    const u = safeUrl(c.published_url);
-    return `<article class="chapter" style="--i:${i++}">${editBtn("chapters", c.id)}<span class="n">${esc(c.number)}</span><h3>${esc(c.title)}</h3>${c.summary ? `<p>${esc(c.summary)}</p>` : ""}${cast.length ? `<div class="people">${cast.map((p) => open(p.slug, `${dot(p)}<span>${esc(p.name)}</span>`, "person")).join("")}</div>` : ""}${u ? `<a class="btn" href="${u}" target="_blank" rel="noopener">Open ${ic("arrow-right", "outline", "go")}</a>` : `<span class="tags"><span class="tag">${label(c.status)}</span></span>`}</article>`;
-  }).join("")}</div>`).join("")}</div>`;
 }
 
 const VSTATUS = { current: "Used in the bible", draft: "Latest draft", earlier: "Earlier concept", idea: "Idea" };
@@ -359,7 +339,7 @@ async function loadUpdates() {
   }
 }
 
-const PAGES = { home, characters, gods, crowns, places, timeline, chapters, drafts, gallery, lore, production, updates };
+const PAGES = { home, characters, gods, crowns, places, drafts, gallery, lore, production, updates };
 
 /* ===================== Character sheet ===================== */
 function sheetHtml(c) {
@@ -367,6 +347,7 @@ function sheetHtml(c) {
   const imgs = D.images.filter((i) => i.character_id === c.id && safeUrl(i.url) && i.url !== c.portrait_url);
   const first = c.first_chapter_id ? D.chap[c.first_chapter_id] : null;
   const facts = [
+    c.class ? ["Class", c.class] : null,
     c.home_id && D.loc[c.home_id] ? ["From", D.loc[c.home_id].name] : null,
     first ? ["First appears", `Season ${first.season}, chapter ${first.number}`] : null,
   ].filter(Boolean);
@@ -396,13 +377,17 @@ function sheetHtml(c) {
     ? `<div class="block"><div class="block-head"><span class="label">Gallery</span>${isAdmin ? `<button class="btn small" type="button" data-add-img="${c.id}">${ic("photo")} Add image</button><input type="file" accept="image/*" hidden data-gallery-file="${c.id}">` : ""}</div>${imgs.length ? `<div class="gallery">${imgs.map((i) => `<figure><img src="${safeUrl(i.url)}" alt="${esc(i.title || c.name)}" loading="lazy">${isAdmin ? `<button class="edit-btn" type="button" data-del-img="${i.id}" aria-label="Delete image">${ic("trash")}</button>` : ""}</figure>`).join("")}</div>` : ""}</div>`
     : "";
 
+  const stays = D.cplaces.filter((r) => r.character_id === c.id).sort((x, y) => rankOf(x.from_chapter_id) - rankOf(y.from_chapter_id));
+  const staysHtml = isAdmin || stays.length
+    ? `<div class="block"><div class="block-head"><span class="label">Where they live over time</span>${isAdmin ? `<button class="btn small" type="button" data-add-cplace="${c.id}">${ic("plus")} Add</button>` : ""}</div><div class="stays">${c.home_id && D.loc[c.home_id] ? `<div class="stay"><span class="tag">Start</span><span>${esc(D.loc[c.home_id].name)}</span></div>` : ""}${stays.map((r) => `<div class="stay"><span class="tag">${r.from_chapter_id ? esc(epLabel(r.from_chapter_id).split(" · ")[0]) : "Start"}</span><span>${esc(D.loc[r.location_id]?.name || "")}${r.role ? ` <em>${esc(r.role)}</em>` : ""}</span>${editBtn("character_places", r.id, "inline")}</div>`).join("")}</div></div>`
+    : "";
   return `${isAdmin ? `<button class="iconbtn sheet-edit" type="button" data-edit="characters:${c.id}" aria-label="Edit character">${ic("pencil")}</button>` : ""}
     <div class="sheet-art" style="${toneStyle(c)}">${photo(c) || `<b>${initial(c)}</b>`}</div>
     <div class="sheet-main">
       <div>${tags(c)}<h2 id="sheet-title">${esc(c.name)}</h2>${c.role || c.alias ? `<p class="role">${esc([c.role, c.alias && `also known as ${c.alias}`].filter(Boolean).join(" · "))}</p>` : ""}</div>
       ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<div><span class="label">${k}</span><p>${esc(v)}</p></div>`).join("")}</div>` : ""}
       ${block("Summary", c.summary)}${block("Wants", c.goal)}${block("Flaw", c.flaw)}${block("Personality", c.personality)}${block("Appearance", c.appearance)}${block("Backstory", c.backstory)}${block("Secrets", c.secrets)}
-      ${relHtml}${gallery}
+      ${staysHtml}${relHtml}${gallery}
     </div>`;
 }
 
@@ -422,7 +407,7 @@ const SCHEMA = {
     F("name", "text", "Name", { req: 1 }), F("alias", "text", "Also known as"), F("kind", "select", "Kind", { opts: OPT.ckind, req: 1 }), F("role", "text", "Role"), F("status", "select", "Status", { opts: OPT.cstatus, req: 1 }),
     F("portrait_url", "image", "Portrait", { folder: "characters" }),
     F("summary", "area", "Summary"), F("goal", "area", "Wants"), F("flaw", "area", "Flaw"), F("personality", "area", "Personality"), F("appearance", "area", "Appearance"), F("backstory", "area", "Backstory"), F("secrets", "area", "Secrets"),
-    F("home_id", "ref", "From", { ref: "locations" }), F("first_chapter_id", "ref", "First appears", { ref: "chapters" }), F("is_main", "bool", "Main character"), F("sort_order", "number", "List order", { req: 1 })] },
+    F("class", "text", "Class (mage, swordsman, rogue…)"), F("home_id", "ref", "From", { ref: "locations" }), F("first_chapter_id", "ref", "First appears", { ref: "chapters" }), F("is_main", "bool", "Main character"), F("sort_order", "number", "List order", { req: 1 })] },
   gods: { one: "god", defaults: {}, fields: [
     F("character_id", "ref", "Character", { ref: "characters" }), F("name", "text", "Name", { req: 1 }), F("domain", "text", "Domain"), F("symbol", "text", "Symbol"), F("realm_id", "ref", "Realm", { ref: "locations" }), F("powers", "area", "Powers"), F("notes", "area", "Notes")] },
   crowns: { one: "crown", defaults: { status: "active" }, fields: [
@@ -431,8 +416,15 @@ const SCHEMA = {
     F("name", "text", "Name", { req: 1 }), F("kind", "select", "Kind", { opts: OPT.lkind, req: 1 }), F("parent_id", "ref", "Inside", { ref: "locations" }), F("summary", "area", "Summary"), F("description", "area", "Description"), F("ruler", "text", "Ruler"), F("image_url", "image", "Image", { folder: "places" })] },
   chapters: { one: "chapter", defaults: { season: 1, status: "planned" }, fields: [
     F("season", "number", "Season", { req: 1 }), F("number", "number", "Chapter number", { req: 1 }), F("title", "text", "Title", { req: 1 }), F("summary", "area", "Summary"), F("status", "select", "Status", { opts: OPT.chstatus, req: 1 }), F("location_id", "ref", "Set in", { ref: "locations" }), F("published_url", "text", "Link where it is published"), F("cover_url", "image", "Cover", { folder: "chapters" }), F("notes", "area", "Notes"), F("cast", "cast", "Cast")] },
-  timeline_events: { one: "event", defaults: {}, fields: [
-    F("title", "text", "Title", { req: 1 }), F("era", "text", "Era"), F("when_label", "text", "When"), F("sort_order", "number", "Order", { req: 1, step: "any" }), F("description", "area", "Description"), F("location_id", "ref", "Where", { ref: "locations" }), F("chapter_id", "ref", "Chapter", { ref: "chapters" })] },
+  timeline_events: { one: "event", defaults: { color: "blue" }, fields: [
+    F("title", "text", "Title", { req: 1 }), F("color", "select", "Colour", { opts: ["blue", "red", "yellow"], names: { blue: "Blue · calm", red: "Red · something big happens", yellow: "Yellow · something ends", }, req: 1 }), F("description", "area", "Short description"), F("ecast", "cast", "Characters"),
+    F("location_id", "ref", "Where", { ref: "locations" }), F("chapter_id", "ref", "Episode", { ref: "chapters" }), F("when_label", "text", "When (optional)"), F("sort_order", "hidden", "", { step: "any" }), F("lift", "hidden", "", { step: "any" })] },
+  map_versions: { one: "map", defaults: { sort_order: 10 }, fields: [
+    F("name", "text", "Name", { req: 1 }), F("image_url", "image", "Map image", { folder: "maps", req: 1 }), F("from_chapter_id", "ref", "Shows the world as of", { ref: "chapters" }), F("note", "area", "What changed"), F("sort_order", "number", "Order", { req: 1, step: "any" })] },
+  location_versions: { one: "change", defaults: {}, fields: [
+    F("location_id", "ref", "Place", { ref: "locations", req: 1 }), F("from_chapter_id", "ref", "From episode", { ref: "chapters" }), F("name", "text", "New name"), F("ruler", "text", "Ruler"), F("summary", "area", "What it is like now"), F("notes", "area", "Notes")] },
+  character_places: { one: "stay", defaults: {}, fields: [
+    F("character_id", "ref", "Character", { ref: "characters", req: 1 }), F("location_id", "ref", "Lives in", { ref: "locations", req: 1 }), F("from_chapter_id", "ref", "From episode", { ref: "chapters" }), F("role", "text", "As (king, exile, guard…)")] },
   notes: { one: "note", defaults: { category: "idea", status: "open", is_public: false }, fields: [
     F("title", "text", "Title", { req: 1 }), F("category", "select", "Type", { opts: OPT.ncat, req: 1 }), F("body", "area", "Note"), F("status", "select", "Status", { opts: OPT.nstatus, req: 1 }), F("is_public", "bool", "Show on the site")] },
   production_steps: { one: "step", defaults: { plan: "Target: 20 hours", hours: 1, sort_order: 10 }, fields: [
@@ -448,7 +440,7 @@ const SCHEMA = {
 };
 const REF_LABEL = {
   characters: (r) => r.name, locations: (r) => r.name, gods: (r) => r.name,
-  chapters: (r) => `S${r.season} · ${r.number}. ${r.title}`,
+  chapters: (r) => (typeof epLabel === "function" ? `${epLabel(r.id)}${r.status === "published" ? " ✓" : ""}` : `S${r.season} · ${r.number}. ${r.title}`),
   story_versions: (r) => r.name,
 };
 const refRows = (t) => ({ characters: D.characters, locations: D.locations, gods: D.gods, chapters: D.chapters, story_versions: D.versions }[t] || []);
@@ -471,7 +463,7 @@ function fieldHtml(f, v, defaults) {
   if (f.t === "text") return `<div class="field">${lab}<input class="input" id="${id}" name="${f.k}" value="${esc(v ?? "")}"${req} autocomplete="off"></div>`;
   if (f.t === "area") return `<div class="field">${lab}<textarea class="input" id="${id}" name="${f.k}" rows="${f.rows || 4}">${esc(v ?? "")}</textarea></div>`;
   if (f.t === "number") return `<div class="field">${lab}<input class="input" id="${id}" name="${f.k}" type="number" inputmode="decimal" step="${f.step || 1}" value="${esc(v ?? "")}"${req}></div>`;
-  if (f.t === "select") return `<div class="field">${lab}<select class="input" id="${id}" name="${f.k}"${req}>${f.opts.map((o) => `<option value="${esc(o)}" ${o === v ? "selected" : ""}>${label(o)}</option>`).join("")}</select></div>`;
+  if (f.t === "select") return `<div class="field">${lab}<select class="input" id="${id}" name="${f.k}"${req}>${f.opts.map((o) => `<option value="${esc(o)}" ${o === v ? "selected" : ""}>${f.names ? esc(f.names[o]) : label(o)}</option>`).join("")}</select></div>`;
   if (f.t === "ref") {
     const rows = refRows(f.ref).slice().sort((a, b) => REF_LABEL[f.ref](a).localeCompare(REF_LABEL[f.ref](b)));
     return `<div class="field">${lab}<select class="input" id="${id}" name="${f.k}"${req}>${f.req ? "" : `<option value="">None</option>`}${rows.map((r) => `<option value="${r.id}" ${r.id === v ? "selected" : ""}>${esc(REF_LABEL[f.ref](r))}</option>`).join("")}</select></div>`;
@@ -481,6 +473,7 @@ function fieldHtml(f, v, defaults) {
     const u = safeUrl(v);
     return `<div class="field"><span class="label">${esc(f.l)}</span><div class="imgfield" data-img-field="${f.k}" data-folder="${f.folder}"><span class="thumb">${u ? `<img src="${u}" alt="">` : ic("photo")}</span><div class="row"><button class="btn small" type="button" data-upload>${ic("upload")} ${u ? "Replace" : "Upload"}</button><button class="btn small ghost" type="button" data-clear-img ${u ? "" : "hidden"}>${ic("trash")} Remove</button></div><input type="hidden" name="${f.k}" value="${esc(v ?? "")}"><input type="file" accept="image/*" hidden></div></div>`;
   }
+  if (f.t === "hidden") return `<input type="hidden" name="${f.k}" value="${esc(v ?? "")}">`;
   if (f.t === "cast") {
     const on = new Set((ed.cast || []));
     return `<div class="field"><span class="label">${esc(f.l)}</span><div class="picks">${D.characters.map((c) => `<label class="pick"><input type="checkbox" name="cast" value="${c.id}" ${on.has(c.id) ? "checked" : ""}><span>${esc(c.name)}</span></label>`).join("") || '<span class="muted">Add characters first.</span>'}</div></div>`;
@@ -492,9 +485,11 @@ function openEditor(table, row, extra = {}) {
   const cfg = SCHEMA[table];
   ed = { table, cfg, row, extra };
   if (table === "chapters" && row) ed.cast = D.cc.filter((x) => x.chapter_id === row.id).map((x) => x.character_id);
+  if (table === "timeline_events" && row) ed.cast = D.ecc.filter((x) => x.event_id === row.id).map((x) => x.character_id);
   const base = { ...cfg.defaults, ...extra };
   if (!row) {
-    if (table === "timeline_events") base.sort_order = (D.events.reduce((m, e) => Math.max(m, Number(e.sort_order)), 0) || 0) + 10;
+    if (table === "timeline_events" && base.sort_order == null) base.sort_order = (D.events.reduce((m, e) => Math.max(m, Number(e.sort_order)), 0) || 0) + 10;
+    if (table === "timeline_events" && base.lift == null) base.lift = 110;
     if (table === "chapters") { const s = base.season; base.number = D.chapters.filter((c) => c.season === s).reduce((m, c) => Math.max(m, c.number), 0) + 1; }
   }
   const data = row || base;
@@ -558,7 +553,7 @@ async function shrink(file, max = 1000) {
 }
 const publicUrl = (path) => `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${path}`;
 async function uploadImage(file, folder) {
-  const blob = await shrink(file);
+  const blob = await shrink(file, folder === "maps" ? 2600 : 1000);
   const ext = blob.type === "image/webp" ? "webp" : "png";
   const path = `${folder}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
   await api(`/storage/v1/object/${BUCKET}/${path}`, { method: "POST", body: blob, headers: { "Content-Type": blob.type, "cache-control": "max-age=31536000" } });
@@ -573,7 +568,7 @@ async function deleteStored(url) {
 async function refresh(animate = false) {
   await load();
   view.classList.toggle("no-anim", !animate);
-  renderSection();
+  if (!(mounted && mounted.refresh && mounted.refresh())) renderSection();
   const slug = decodeURIComponent(location.hash.slice(1)).split("/")[1];
   if (sheet.open) {
     const c = slug && D.slug[slug];
@@ -587,6 +582,7 @@ async function saveEditor(form) {
   for (const f of cfg.fields) {
     if (f.t === "cast") continue;
     const el = form.elements[f.k];
+    if (f.t === "hidden") { vals[f.k] = el.value === "" ? null : Number(el.value); continue; }
     if (f.t === "bool") vals[f.k] = el.checked;
     else if (f.t === "number") vals[f.k] = el.value === "" ? null : Number(el.value);
     else if (f.t === "ref") vals[f.k] = el.value === "" ? null : Number(el.value);
@@ -598,6 +594,12 @@ async function saveEditor(form) {
   const saved = row ? await db.update(table, row.id, vals) : await db.insert(table, vals);
   if (row && row.portrait_url && vals.portrait_url !== row.portrait_url) deleteStored(row.portrait_url);
   if (row && table === "images" && row.url !== vals.url) deleteStored(row.url);
+  if (table === "timeline_events") {
+    const want = new Set([...form.querySelectorAll('input[name="cast"]:checked')].map((i) => Number(i.value)));
+    const have = new Set(D.ecc.filter((x) => x.event_id === saved.id).map((x) => x.character_id));
+    for (const id of have) if (!want.has(id)) await api(`/rest/v1/timeline_event_characters?event_id=eq.${saved.id}&character_id=eq.${id}`, { method: "DELETE" });
+    for (const id of want) if (!have.has(id)) await db.insert("timeline_event_characters", { event_id: saved.id, character_id: id });
+  }
   if (table === "chapters") {
     const want = new Set([...form.querySelectorAll('input[name="cast"]:checked')].map((i) => Number(i.value)));
     const have = new Set(D.cc.filter((x) => x.chapter_id === saved.id).map((x) => x.character_id));
@@ -611,47 +613,33 @@ async function saveEditor(form) {
 const sheet = $("#sheet");
 const viewer = $("#viewer");
 const view = $("#view");
-const drawer = $("#drawer");
-const menuBtn = $("#menu");
+const hooks = window.PAGE_HOOKS || {};
+let mounted = null;
+Object.entries(hooks).forEach(([k, h]) => { PAGES[k] = h.page; });
+const NAV = [["home", "Main menu"], ...SECTIONS.map(([k, n]) => [k, n])];
 
-function setMenu(openIt) {
-  drawer.classList.toggle("open", openIt);
-  drawer.toggleAttribute("inert", !openIt);
-  menuBtn.setAttribute("aria-expanded", String(openIt));
-  $(".menu-label").textContent = openIt ? "Close" : "Menu";
-  document.body.classList.toggle("menu-open", openIt);
-}
-function buildNav() {
-  $("#links").innerHTML = SECTIONS.map(([k, n]) => `<a href="#${k}" data-nav="${k}">${n}</a>`).join("");
-  const out = isAdmin ? `<button class="out-btn" type="button" data-signout style="--i:${SECTIONS.length}">${ic("logout")} Sign out</button>` : "";
-  $("#drawer-links").innerHTML = SECTIONS.map(([k, n, icon], i) => `<a href="#${k}" data-nav="${k}" style="--i:${i}">${ic(icon)}${n}<small>${navCount(k)}</small></a>`).join("") + out;
-  if (isAdmin) $("#links").insertAdjacentHTML("beforeend", `<button class="out-btn" type="button" data-signout>Sign out</button>`);
-}
-function navCount(k) {
-  return { characters: D.characters, gods: D.gods, crowns: D.crowns, places: D.locations, timeline: D.events, chapters: D.chapters, drafts: D.versions, gallery: D.images, lore: D.notes, production: D.steps }[k]?.length ?? "";
-}
-function markNav() {
-  document.querySelectorAll("[data-nav]").forEach((a) => (a.dataset.nav === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
-}
 function setAcct() {
-  if (D.characters) { buildNav(); markNav(); }
   const b = $("#acct");
-  b.innerHTML = ic("lock");
-  b.hidden = isAdmin;
-  b.setAttribute("aria-label", isAdmin ? "Account (editing on)" : "Sign in");
+  b.innerHTML = ic(isAdmin ? "user-check" : session ? "user" : "lock");
+  b.setAttribute("aria-label", isAdmin ? "Account (editing on)" : session ? "Account" : "Sign in");
+  b.classList.toggle("on", isAdmin);
 }
-function renderSection(animate = true) {
+function renderSection() {
+  if (mounted) { try { mounted.unmount?.(); } catch (e) { console.error(e); } mounted = null; }
+  const hook = hooks[cur];
   view.innerHTML = PAGES[cur]();
+  document.body.classList.toggle("canvas-page", !!hook?.canvas);
+  document.body.classList.toggle("on-home", cur === "home");
   view.setAttribute("aria-busy", "false");
+  if (hook) { mounted = hook; hook.mount?.(); }
   if (cur === "updates") loadUpdates();
-  document.title = cur === "home" ? "Crown Nemesis" : `${SECTIONS.find(([k]) => k === cur)[1]} · Crown Nemesis`;
-  markNav();
+  document.title = cur === "home" ? "Crown Nemesis" : `${NAV.find(([k]) => k === cur)[1]} · Crown Nemesis`;
 }
 
 function route() {
+  if (!D.characters) return; // still loading; the first route() runs after load
   const [s, slug] = decodeURIComponent(location.hash.slice(1)).split("/");
-  const sec = s === "home" || SECTIONS.some(([k]) => k === s) ? s : "home";
-  setMenu(false);
+  const sec = s === "home" || SECTIONS.some(([k]) => k === s) ? s : s === "setup" ? "map" : cur || "map";
   if (s === "setup" && !session && !editor.open) openAuth("setup");
   if (sec !== cur) {
     cur = sec;
@@ -681,7 +669,9 @@ document.addEventListener("click", async (e) => {
   if (t.closest("#close") || t === sheet) { sheet.close(); return; }
   if (t.closest("#ed-close") || t === editor || t.closest("[data-ed-cancel]")) { editor.close(); return; }
   if (t.closest("#acct")) { openAuth(); return; }
-  if (t.closest("a[href^='#']") && drawer.classList.contains("open")) setMenu(false);
+  if (t.closest("#acct2")) { openAuth(); return; }
+  const acp = t.closest("[data-add-cplace]");
+  if (acp) { openEditor("character_places", null, { character_id: Number(acp.dataset.addCplace) }); return; }
 
   const vw = t.closest("[data-view]");
   if (vw) {
@@ -702,7 +692,7 @@ document.addEventListener("click", async (e) => {
   if (ee) {
     const [table, id] = ee.dataset.edit.split(":");
     if (table === "site") return openPremiseEditor();
-    const row = { characters: D.characters, locations: D.locations, gods: D.gods, crowns: D.crowns, relationships: D.relationships, chapters: D.chapters, timeline_events: D.events, notes: D.notes, images: D.images, production_steps: D.steps, story_versions: D.versions, fragments: D.fragments }[table].find((r) => String(r.id) === id);
+    const row = { characters: D.characters, locations: D.locations, gods: D.gods, crowns: D.crowns, relationships: D.relationships, chapters: D.chapters, timeline_events: D.events, notes: D.notes, images: D.images, production_steps: D.steps, map_versions: D.maps, location_versions: D.lvers, character_places: D.cplaces, story_versions: D.versions, fragments: D.fragments }[table].find((r) => String(r.id) === id);
     if (row) openEditor(table, row);
     return;
   }
@@ -755,6 +745,7 @@ document.addEventListener("input", (e) => {
 
 document.addEventListener("change", async (e) => {
   const inp = e.target;
+  if (inp.dataset?.sel) { ui[inp.dataset.sel] = inp.value; $("#grid").innerHTML = charGrid(); return; }
   if (inp.type !== "file" || !inp.files?.[0]) return;
   const file = inp.files[0];
   inp.value = "";
@@ -821,17 +812,14 @@ document.addEventListener("submit", async (e) => {
 });
 
 sheet.addEventListener("close", () => { $("#sheet-body").innerHTML = ""; if (location.hash.includes("/")) location.hash = `#${cur}`; });
-menuBtn.addEventListener("click", () => setMenu(!drawer.classList.contains("open")));
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && drawer.classList.contains("open")) setMenu(false); });
 window.addEventListener("hashchange", route);
-window.addEventListener("scroll", () => $("#bar").classList.toggle("scrolled", window.scrollY > 8), { passive: true });
 
 (async () => {
   try {
     await accessToken();
     await Promise.all([load(), checkAdmin()]);
     if (isAdmin) await load(); // reload with the admin token so private notes are included
-    setAcct(); buildNav(); route();
+    setAcct(); route();
   } catch (err) {
     view.setAttribute("aria-busy", "false");
     view.innerHTML = `<div class="wrap"><div class="empty"><p>The world could not load. Refresh to try again. (${esc(err.message)})</p></div></div>`;

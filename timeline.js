@@ -1,0 +1,643 @@
+// Timeline: an infinite canvas of events. Events hang off a line, can be dragged anywhere (neighbours slide out of the way),
+// grouped into episodes (black frames), collapsed, resized and recoloured. Built from Jared's Figma frame "this one".
+// Desktop: the line runs left to right. Phone: it runs top to bottom.
+const TL = { vp: null, orient: "h", sel: new Set(), tool: "select", press: null, drag: null, hdr: null, marq: null, L: null, meas: new Map(), nodes: new Map(), frames: new Map(), booted: false, hold: 0 };
+TL.collapsed = new Set(JSON.parse(localStorage.getItem("cn_collapsed") || "[]"));
+const COLORS = { blue: "Blue · calm", red: "Red · something big happens", yellow: "Yellow · something ends" };
+
+const tlV = () => TL.orient === "v";
+const tlXY = (a, c) => (tlV() ? { x: -c, y: a } : { x: a, y: -c });
+const tlAC = (x, y) => (tlV() ? { a: y, c: -x } : { a: x, c: -y });
+const tlOrdered = () => D.events.slice().sort((p, q) => Number(p.sort_order) - Number(q.sort_order) || p.id - q.id);
+
+// Episode number = position of its first event on the line (so juggling events renumbers episodes by itself).
+function episodeRanks() {
+  const r = new Map(); let n = 0;
+  for (const e of tlOrdered()) if (e.chapter_id && D.chap[e.chapter_id] && !r.has(e.chapter_id)) r.set(e.chapter_id, ++n);
+  return r;
+}
+const episodeRank = (id) => episodeRanks().get(id) ?? D.chap[id]?.number ?? "?";
+const epLabel = (id) => {
+  const c = D.chap[id], n = episodeRank(id);
+  const custom = c && !/^Episode \d+$/i.test(c.title || "") ? ` · ${c.title}` : "";
+  return `Ep. ${n}${custom}`;
+};
+
+/* ---------- page ---------- */
+function timelinePage() {
+  const tool = (t, icon, label) => cvBtn(icon, label, `data-tool="${t}"`);
+  return `<section class="cv" id="cv" aria-label="Timeline">
+    <div class="cv-grid" id="cv-grid"></div><div class="cv-rail" id="cv-rail"></div>
+    <div class="cv-world" id="cv-world"></div>
+    <div class="cv-marq" id="cv-marq" hidden></div>
+    <div class="cv-empty" id="cv-empty" hidden>${isAdmin ? "Right-click (or press and hold) to create your first event." : "No events yet."}</div>
+    <div class="cv-menu cv-ui" id="cv-menu" hidden></div>
+    <div class="cv-sel cv-ui" id="cv-sel" hidden></div>
+    <div class="cv-tools cv-ui" id="cv-tools">${tool("select", "pointer", "Select")}${tool("pan", "hand-grab", "Move around")}<i class="sep"></i>${cvBtn("zoom-out", "Zoom out", 'data-z="-1"')}${cvBtn("zoom-in", "Zoom in", 'data-z="1"')}${cvBtn("focus-2", "Show everything", "data-fit")}${isAdmin ? `<i class="sep"></i>${cvBtn("plus", "New event", "data-add")}` : ""}</div>
+  </section>`;
+}
+
+function tlMount() {
+  TL.orient = innerWidth < 760 ? "v" : "h";
+  TL.sel.clear(); TL.nodes.clear(); TL.frames.clear(); TL.meas.clear(); TL.drag = TL.press = TL.hdr = TL.marq = null; TL.booted = false;
+  TL.tool = matchMedia("(pointer:coarse)").matches ? "pan" : "select";
+  const el = $("#cv");
+  el.classList.toggle("v", tlV());
+  TL.vp = new Viewport(el, $("#cv-world"), { min: 0.3, max: 2.2, onChange: tlOnView, onPinch: () => { TL.press = TL.hdr = TL.marq = null; if (TL.drag) { TL.drag = null; tlRender(); } } });
+  el.addEventListener("pointerdown", tlDown);
+  el.addEventListener("contextmenu", tlContext);
+  el.addEventListener("dblclick", tlDbl);
+  el.addEventListener("click", tlClick);
+  window.addEventListener("pointermove", tlMove);
+  window.addEventListener("pointerup", tlUp);
+  window.addEventListener("pointercancel", tlUp);
+  window.addEventListener("keydown", tlKey);
+  window.addEventListener("resize", tlResize);
+  tlToolUI();
+  (document.fonts?.ready || Promise.resolve()).then(() => {
+    if (!$("#cv")) return;
+    tlRender(true);
+    tlInitialView();
+    TL.booted = true;
+  });
+}
+function tlUnmount() {
+  TL.vp?.destroy(); TL.vp = null;
+  window.removeEventListener("pointermove", tlMove); window.removeEventListener("pointerup", tlUp); window.removeEventListener("pointercancel", tlUp);
+  window.removeEventListener("keydown", tlKey); window.removeEventListener("resize", tlResize);
+}
+function tlResize() {
+  const o = innerWidth < 760 ? "v" : "h";
+  if (o !== TL.orient) { tlUnmount(); renderSection(); }
+}
+function tlOnView(vp) {
+  const g = $("#cv-grid"), r = $("#cv-rail");
+  if (!g) return;
+  const s = 36 * vp.k;
+  g.style.backgroundSize = `${s}px ${s}px`; g.style.backgroundPosition = `${vp.x}px ${vp.y}px`;
+  if (tlV()) r.style.transform = `translateX(${vp.x - 2 * vp.k}px) scaleX(${vp.k})`;
+  else r.style.transform = `translateY(${vp.y - 2 * vp.k}px) scaleY(${vp.k})`;
+}
+function tlInitialView() {
+  const L = TL.L, vp = TL.vp, r = vp.rect();
+  const first = L && L.items.length ? L.items[0].a - L.items[0].len / 2 - (L.frames[0]?.pad || 0) : 0;
+  const k = tlV() ? 0.9 : 1;
+  if (tlV()) vp.set(r.width * 0.5, 120 - first * k + 40, k);
+  else vp.set(-40 - first, r.height * 0.58, k);
+  if (tlV()) vp.animateTo(r.width * 0.52, 110 - first * k, k, 900);
+  else vp.animateTo(110 - first, r.height * 0.56, k, 900);
+}
+function tlFit() {
+  const L = TL.L, vp = TL.vp; if (!L || !L.items.length) return;
+  const r = vp.rect(), a0 = L.extent[0] - 120, a1 = L.extent[1] + 120;
+  if (tlV()) { const k = clamp(r.height / (a1 - a0), vp.min, 1); vp.animateTo(r.width * 0.52, -a0 * k + 20, k, 900); }
+  else { const k = clamp(r.width / (a1 - a0), vp.min, 1); vp.animateTo(-a0 * k, r.height * 0.56, k, 900); }
+}
+
+/* ---------- model + layout ---------- */
+function tlItems(over) {
+  let list = tlOrdered();
+  if (over) {
+    const ev = list.find((e) => e.id === over.id);
+    list = list.filter((e) => e.id !== over.id);
+    list.splice(over.idx, 0, { ...ev, chapter_id: over.group, lift: over.side * over.abs });
+  }
+  const items = [];
+  const V = tlV();
+  for (const ev of list) {
+    const g = ev.chapter_id && D.chap[ev.chapter_id] ? ev.chapter_id : null;
+    const m = TL.meas.get(ev.id) || { w: 160, h: 48 };
+    const lift = Number(ev.lift) || 110;
+    const side = lift < 0 ? -1 : 1;
+    let abs = Math.max(28, Math.abs(lift));
+    if (V) abs = 28 + (abs - 28) * 0.4;
+    const len = V ? m.h : m.w, thick = V ? 156 : 57;
+    if (g && TL.collapsed.has(g)) {
+      const last = items[items.length - 1];
+      if (last && last.kind === "blk" && last.group === g) { last.evs.push(ev); continue; }
+      items.push({ kind: "blk", group: g, evs: [ev], len: V ? 150 : 168, thick: V ? 44 : 57, padB: 0, padA: 0, bands: [{ s: 1, c0: 0, c1: (V ? 44 : 57) / 2 }, { s: -1, c0: 0, c1: (V ? 44 : 57) / 2 }] });
+      continue;
+    }
+    items.push({ kind: "ev", ev, group: g, len, thick, side, abs, padB: g ? (V ? 70 : 56) : 0, padA: g ? (V ? 26 : 56) : 0, bands: [{ s: side, c0: abs, c1: abs + thick }] });
+  }
+  return items;
+}
+const bandsHit = (p, q) => p.bands.some((x) => q.bands.some((y) => x.s === y.s && x.c0 < y.c1 + 12 && y.c0 < x.c1 + 12));
+
+function tlLayout(items) {
+  const V = tlV(), GAP = V ? 16 : 22, MIN = V ? 38 : 44, HDR = 57;
+  const done = [];
+  for (const it of items) {
+    let a = done.length ? done[done.length - 1].a + MIN : 0;
+    for (const p of done) {
+      let need = (p.len + it.len) / 2;
+      if (p.group !== it.group) need += GAP + p.padA + it.padB;
+      else if (bandsHit(p, it)) need += GAP;
+      else need = MIN;
+      a = Math.max(a, p.a + need);
+    }
+    it.a = a; done.push(it);
+  }
+  // frames: runs of items that belong to the same expanded episode
+  const frames = []; let run = null;
+  for (const it of done) {
+    if (it.kind === "blk") { frames.push({ key: `b${it.group}`, ep: it.group, collapsed: true, a: it.a, items: [it] }); run = null; continue; }
+    if (it.group) {
+      if (run && run.ep === it.group) run.items.push(it);
+      else { run = { key: `f${it.group}:${frames.length}`, ep: it.group, collapsed: false, items: [it] }; frames.push(run); }
+    } else run = null;
+  }
+  for (const f of frames) {
+    if (f.collapsed) continue;
+    f.aMin = Math.min(...f.items.map((i) => i.a - i.len / 2 - i.padB));
+    f.aMax = Math.max(...f.items.map((i) => i.a + i.len / 2 + i.padA));
+    f.pad = f.items[0].padB;
+    const need = Math.max(0, ...f.items.filter((i) => i.side > 0).map((i) => i.abs + i.thick)) + (V ? 28 : HDR + 28);
+    const stored = Number(D.chap[f.ep]?.frame_h) || 0;
+    f.need = Math.max(need, V ? 170 : HDR + 150);
+    f.H = Math.max(stored, f.need);
+    const below = Math.max(0, ...f.items.filter((i) => i.side < 0).map((i) => i.abs + i.thick));
+    f.B = below ? below + 28 : 0; // the frame also reaches under the line when some of its events sit there
+  }
+  const pos = new Map();
+  for (const it of done) {
+    if (it.kind === "blk") for (const e of it.evs) pos.set(e.id, { ...it, hidden: true, ev: e });
+    else pos.set(it.ev.id, it);
+  }
+  const extent = done.length ? [Math.min(...done.map((i) => i.a - i.len / 2)), Math.max(...done.map((i) => i.a + i.len / 2))] : [0, 0];
+  return { items: done, frames, pos, extent };
+}
+
+/* ---------- DOM ---------- */
+function tlSync(world) {
+  const ids = new Set(D.events.map((e) => e.id));
+  for (const [id, n] of TL.nodes) if (!ids.has(id)) { n.g.remove(); TL.nodes.delete(id); TL.meas.delete(id); TL.sel.delete(id); }
+  for (const ev of D.events) {
+    let n = TL.nodes.get(ev.id);
+    if (!n) {
+      const g = document.createElement("div");
+      g.className = "evg fresh";
+      g.innerHTML = `<div class="ev-arm"></div><div class="ev-mk" data-hit data-ev="${ev.id}"></div><div class="ev-lab" data-hit data-ev="${ev.id}"></div>`;
+      world.appendChild(g);
+      n = { g, arm: g.children[0], mk: g.children[1], lab: g.children[2], title: null };
+      TL.nodes.set(ev.id, n);
+      requestAnimationFrame(() => requestAnimationFrame(() => g.classList.remove("fresh")));
+    }
+    n.g.dataset.c = ev.color || "blue";
+    if (n.title !== ev.title) { n.lab.textContent = ev.title; n.title = ev.title; TL.meas.delete(ev.id); n.lab.title = ev.title; }
+    const key = ev.title + "|" + TL.orient;
+    const m = TL.meas.get(ev.id);
+    if (!m || m.key !== key) TL.meas.set(ev.id, { key, w: n.lab.offsetWidth, h: n.lab.offsetHeight });
+  }
+}
+
+function tlRender() {
+  const world = $("#cv-world"); if (!world) return;
+  tlSync(world);
+  const L = tlLayout(tlItems(TL.drag?.over));
+  TL.L = L;
+  const V = tlV();
+  const dragId = TL.drag?.id;
+  for (const [id, n] of TL.nodes) {
+    const p = L.pos.get(id);
+    if (!p) continue;
+    const m = TL.meas.get(id) || { w: 160, h: 48 };
+    const lw = V ? 156 : m.w, lh = V ? m.h : 57;
+    n.g.classList.toggle("hid", !!p.hidden);
+    n.g.classList.toggle("sel", TL.sel.has(id));
+    n.g.classList.toggle("dragging", id === dragId);
+    if (p.hidden) {
+      const c = tlXY(p.a, 0);
+      n.lab.style.transform = `translate(${c.x - lw / 2}px,${c.y - lh / 2}px) scale(.4)`;
+      n.arm.style.transform = `translate(${c.x - 20}px,${c.y}px)`; n.arm.style.height = "0px";
+      n.mk.style.transform = `translate(${c.x - 8}px,${c.y - 12}px) scale(.4)`;
+      continue;
+    }
+    const side = p.side, abs = p.abs;
+    if (id !== dragId) {
+      const mid = tlXY(p.a, side * (abs + p.thick / 2));
+      n.lab.style.transform = `translate(${mid.x - lw / 2}px,${mid.y - lh / 2}px)`;
+    }
+    const edge = tlXY(p.a, side * abs);
+    const rot = V ? (side > 0 ? -90 : 90) : (side > 0 ? 0 : 180);
+    n.arm.style.transform = `translate(${edge.x - 20}px,${edge.y}px) rotate(${rot}deg)`; n.arm.style.height = `${abs}px`;
+    const mk = tlXY(p.a, 0);
+    n.mk.style.transform = `translate(${mk.x - 8}px,${mk.y - 12}px)`;
+  }
+  tlFrames(L);
+  const empty = $("#cv-empty"); if (empty) empty.hidden = D.events.length > 0;
+  tlSelUI();
+}
+
+function tlFrames(L) {
+  const world = $("#cv-world"), V = tlV();
+  const keep = new Set();
+  for (const f of L.frames) {
+    keep.add(f.key);
+    let n = TL.frames.get(f.key);
+    if (!n) {
+      const el = document.createElement("div");
+      el.className = "fr fresh";
+      el.innerHTML = `<div class="fr-b"></div><div class="fr-u"></div><div class="fr-h" data-hit data-fr="${f.ep}"><button class="fr-tog" type="button" data-tog="${f.ep}" aria-label="Collapse or expand"></button><span class="fr-t"></span></div>`;
+      el.querySelector(".fr-tog").innerHTML = ic("chevron-down");
+      world.insertBefore(el, world.firstChild);
+      n = { el, t: el.querySelector(".fr-t") };
+      TL.frames.set(f.key, n);
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("fresh")));
+    }
+    const txt = epLabel(f.ep);
+    if (n.t.textContent !== txt) n.t.textContent = txt;
+    n.el.classList.toggle("collapsed", f.collapsed);
+    n.el.classList.toggle("v", V);
+    n.el.classList.toggle("has-u", !f.collapsed && f.B > 0);
+    n.el.style.setProperty("--bb", `${f.collapsed ? 0 : f.B + 2}px`);
+    n.el.dataset.fr = f.ep;
+    n.el.setAttribute("aria-expanded", String(!f.collapsed));
+    if (f.collapsed) {
+      const w = V ? 150 : 168, h = V ? 44 : 57, c = tlXY(f.a, 0);
+      n.el.style.transform = `translate(${c.x - w / 2}px,${c.y - h / 2}px)`; n.el.style.width = `${w}px`; n.el.style.height = `${h}px`;
+    } else if (V) {
+      n.el.style.transform = `translate(${-f.H - 2}px,${f.aMin}px)`; n.el.style.width = `${f.H + (f.B ? f.B + 4 : 0)}px`; n.el.style.height = `${f.aMax - f.aMin}px`;
+    } else {
+      n.el.style.transform = `translate(${f.aMin}px,${-f.H - 2}px)`; n.el.style.width = `${f.aMax - f.aMin}px`; n.el.style.height = `${f.H + (f.B ? f.B + 4 : 0)}px`;
+    }
+  }
+  for (const [k, n] of TL.frames) if (!keep.has(k)) {
+    // an episode that was folded away or emptied: shrink out
+    n.el.classList.add("gone");
+    TL.frames.delete(k);
+    setTimeout(() => n.el.remove(), 450);
+  }
+}
+
+/* ---------- selection ui ---------- */
+const tlSelected = () => [...TL.sel].map((id) => D.events.find((e) => e.id === id)).filter(Boolean);
+function tlCanMakeEpisode() {
+  const s = tlSelected(); if (!s.length || s.some((e) => e.chapter_id)) return false;
+  const order = tlOrdered().map((e) => e.id), idx = s.map((e) => order.indexOf(e.id)).sort((a, b) => a - b);
+  return idx.every((v, i) => i === 0 || v === idx[i - 1] + 1);
+}
+function tlSelUI() {
+  const bar = $("#cv-sel"); if (!bar) return;
+  const s = tlSelected();
+  if (!s.length) { bar.classList.remove("on"); setTimeout(() => { if (!TL.sel.size) bar.hidden = true; }, 350); return; }
+  const one = s.length === 1 ? s[0] : null;
+  const chars = one ? D.ecc.filter((x) => x.event_id === one.id).map((x) => D.char[x.character_id]).filter(Boolean) : [];
+  const where = one?.location_id ? D.loc[one.location_id] : null;
+  const dots = isAdmin ? ["blue", "red", "yellow"].map((c) => `<button class="sw sw-${c}" type="button" data-color="${c}" aria-label="${COLORS[c]}" title="${COLORS[c]}"></button>`).join("") : "";
+  const info = one
+    ? `<div class="sb-info"><h3>${esc(one.title)}</h3>${one.description ? `<p>${esc(one.description)}</p>` : ""}${where || chars.length ? `<div class="people">${where ? `<span class="tag">${ic("map-pin")}${esc(where.name)}</span>` : ""}${chars.map((c) => open(c.slug, `${dot(c)}<span>${esc(c.name)}</span>`, "person")).join("")}</div>` : ""}</div>`
+    : `<div class="sb-info"><h3>${s.length} events selected</h3></div>`;
+  const acts = isAdmin ? `<div class="sb-act">${dots}${one ? `<button class="cv-btn" type="button" data-sb="edit" aria-label="Edit" title="Edit">${ic("pencil")}</button>` : ""}${tlCanMakeEpisode() ? `<button class="cv-btn wide" type="button" data-sb="episode">${ic("folder-plus")} Create episode</button>` : ""}<button class="cv-btn danger" type="button" data-sb="delete" aria-label="Delete" title="Delete">${ic("trash")}</button></div>` : "";
+  bar.innerHTML = `${info}${acts}<button class="cv-btn close" type="button" data-sb="clear" aria-label="Clear selection">${ic("x")}</button>`;
+  bar.hidden = false;
+  requestAnimationFrame(() => bar.classList.add("on"));
+}
+function tlToolUI() {
+  const el = $("#cv"); if (!el) return;
+  el.classList.toggle("tool-pan", TL.tool === "pan");
+  el.querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("on", b.dataset.tool === TL.tool));
+}
+
+/* ---------- pointer ---------- */
+const tlPointerWorld = (e) => TL.vp.toWorld(e.clientX, e.clientY);
+function tlDown(e) {
+  if (e.target.closest(".cv-ui")) return;
+  const vp = TL.vp;
+  hideMenu();
+  const frh = e.target.closest("[data-fr]");
+  const hit = e.target.closest("[data-ev]");
+  if (vp.pinching) return; // two fingers: pinch
+  if (hit) {
+    const id = Number(hit.dataset.ev);
+    TL.press = { kind: "ev", id, sx: e.clientX, sy: e.clientY, pid: e.pointerId, moved: false, multi: e.shiftKey || e.ctrlKey || e.metaKey, pointer: e.pointerType };
+    return;
+  }
+  if (frh && !e.target.closest("[data-tog]")) {
+    const ep = Number(frh.dataset.fr), f = TL.L?.frames.find((x) => x.ep === ep && !x.collapsed);
+    if (!f) return;
+    TL.press = { kind: "hdr", ep, sx: e.clientX, sy: e.clientY, pid: e.pointerId, moved: false, H0: f ? f.H : 0, need: f ? f.need : 0 };
+    return;
+  }
+  if (e.target.closest("[data-tog]")) return;
+  if (e.button === 2) return;
+  const panning = e.button === 1 || TL.tool === "pan" || TL.space || e.pointerType !== "mouse";
+  if (panning) {
+    vp.beginPan(e);
+    TL.press = { kind: "bg", sx: e.clientX, sy: e.clientY, moved: false, pid: e.pointerId, pointer: e.pointerType };
+    if (e.pointerType !== "mouse") TL.hold = setTimeout(() => { if (TL.press && !TL.press.moved && TL.press.kind === "bg" && isAdmin) { vp.pan = null; vp.el.classList.remove("panning"); TL.press = null; showMenu(e.clientX, e.clientY, "bg"); navigator.vibrate?.(8); } }, 520);
+    return;
+  }
+  if (e.button === 0) {
+    TL.marq = { x0: e.clientX, y0: e.clientY, add: e.shiftKey || e.ctrlKey || e.metaKey, base: new Set(TL.sel), moved: false };
+    TL.press = { kind: "marq", pid: e.pointerId };
+    $("#cv").setPointerCapture?.(e.pointerId);
+  }
+}
+function tlMove(e) {
+  const p = TL.press; if (!p || p.pid !== e.pointerId || TL.vp.pinching) return;
+  const dx = e.clientX - p.sx, dy = e.clientY - p.sy;
+  if (p.kind === "bg") { if (Math.hypot(dx, dy) > 6) { p.moved = true; clearTimeout(TL.hold); } return; }
+  if (p.kind === "marq") return tlMarquee(e);
+  if (!p.moved && Math.hypot(dx, dy) < (p.pointer === "touch" ? 9 : 5)) return;
+  if (!isAdmin) { p.moved = true; return; }
+  p.moved = true;
+  if (p.kind === "hdr") return tlHdrMove(e);
+  if (p.kind === "ev") tlEvMove(e);
+}
+function tlUp(e) {
+  clearTimeout(TL.hold);
+  const p = TL.press;
+  if (TL.marq && p?.kind === "marq") { tlMarqueeEnd(); TL.press = null; return; }
+  if (!p || p.pid !== e.pointerId) return;
+  TL.press = null;
+  if (p.kind === "ev") {
+    if (p.moved && TL.drag) return tlDrop();
+    if (!p.moved) {
+      if (p.multi) TL.sel.has(p.id) ? TL.sel.delete(p.id) : TL.sel.add(p.id);
+      else if (TL.sel.size === 1 && TL.sel.has(p.id)) TL.sel.clear();
+      else { TL.sel.clear(); TL.sel.add(p.id); }
+      tlRender();
+    }
+  } else if (p.kind === "hdr") {
+    if (p.moved && TL.hdr) return tlHdrDrop();
+  } else if (p.kind === "bg" && !p.moved && TL.sel.size) { TL.sel.clear(); tlRender(); }
+}
+function tlClick(e) {
+  const tog = e.target.closest("[data-tog]");
+  if (tog) { tlToggle(Number(tog.dataset.tog)); return; }
+  const t = e.target.closest("[data-tool]");
+  if (t) { TL.tool = t.dataset.tool; tlToolUI(); return; }
+  const z = e.target.closest("[data-z]");
+  if (z) { const r = TL.vp.rect(); TL.vp.stop(); const k = TL.vp.k * (Number(z.dataset.z) > 0 ? 1.25 : 0.8); TL.vp.zoomAt(r.left + r.width / 2, r.top + r.height / 2, clamp(k, TL.vp.min, TL.vp.max) / TL.vp.k); return; }
+  if (e.target.closest("[data-fit]")) { tlFit(); return; }
+  if (e.target.closest("[data-add]")) { const r = TL.vp.rect(); tlCreateAt(r.left + r.width / 2, r.top + r.height * 0.42); return; }
+  const c = e.target.closest("[data-color]");
+  if (c) { tlRecolor(c.dataset.color); return; }
+  const sb = e.target.closest("[data-sb]");
+  if (sb) { tlSbAction(sb); return; }
+  const mi = e.target.closest("[data-mi]");
+  if (mi) { tlMenuAction(mi); return; }
+}
+function tlDbl(e) {
+  const hit = e.target.closest("[data-ev]");
+  if (hit && isAdmin) { const ev = D.events.find((x) => x.id === Number(hit.dataset.ev)); if (ev) openEditor("timeline_events", ev); return; }
+  const fr = e.target.closest("[data-fr]");
+  if (fr && !e.target.closest("[data-tog]") && isAdmin) { const ch = D.chap[Number(fr.dataset.fr)]; if (ch) openEditor("chapters", ch); }
+}
+function tlKey(e) {
+  if (!$("#cv") || editor.open || sheet.open) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.key === " ") { TL.space = e.type === "keydown"; e.preventDefault(); }
+  if (e.key === "Escape") { TL.sel.clear(); hideMenu(); tlRender(); }
+  if (e.key === "0") tlFit();
+}
+window.addEventListener("keyup", (e) => { if (e.key === " ") TL.space = false; });
+
+/* ---- dragging an event ---- */
+function tlEvMove(e) {
+  const p = TL.press;
+  const ev = D.events.find((x) => x.id === p.id);
+  const n = TL.nodes.get(p.id);
+  if (!TL.drag) {
+    const r = n.lab.getBoundingClientRect(), k = TL.vp.k;
+    TL.drag = { id: p.id, gx: (e.clientX - (r.left + r.width / 2)) / k, gy: (e.clientY - (r.top + r.height / 2)) / k, over: null, ev };
+    if (!TL.sel.has(p.id)) { TL.sel.clear(); TL.sel.add(p.id); }
+    TL.vp.stop();
+  }
+  const w = tlPointerWorld(e), d = TL.drag;
+  const cx = w.x - d.gx, cy = w.y - d.gy;               // label centre, world
+  const { a, c } = tlAC(cx, cy);
+  const m = TL.meas.get(p.id) || { w: 160, h: 48 };
+  const thick = tlV() ? 156 : 57;
+  const side = c >= 0 ? 1 : -1;
+  const abs = clamp(Math.abs(c) - thick / 2, 28, tlV() ? 300 : 1200);
+  const cand = tlCandidate(a, p.id);
+  d.over = { id: p.id, idx: cand.idx, group: cand.group, side, abs: tlV() ? 28 + (abs - 28) / 0.4 : abs, drawAbs: abs };
+  d.cx = cx; d.cy = cy;
+  tlRender();
+  // the label itself follows the pointer exactly
+  const lw = tlV() ? 156 : m.w, lh = tlV() ? m.h : 57;
+  n.lab.style.transform = `translate(${cx - lw / 2}px,${cy - lh / 2}px)`;
+  // edge scroll: keep the canvas moving when the pointer nears the borders
+  const r = TL.vp.rect(), edge = 60;
+  let sx = 0, sy = 0;
+  if (e.clientX < r.left + edge) sx = 14; else if (e.clientX > r.right - edge) sx = -14;
+  if (e.clientY < r.top + edge + 60) sy = 14; else if (e.clientY > r.bottom - edge - 40) sy = -14;
+  if (sx || sy) TL.vp.nudge(sx, sy);
+}
+// where would an event dropped at along-axis position `a` land?
+function tlCandidate(a, selfId) {
+  const L = TL.L;
+  const others = tlOrdered().filter((x) => x.id !== selfId);
+  const A = (x) => L.pos.get(x.id)?.a ?? 0;
+  let idx = others.filter((x) => A(x) < a).length;
+  // never split a collapsed episode
+  const same = (i, j) => others[i] && others[j] && others[i].chapter_id && others[i].chapter_id === others[j].chapter_id && TL.collapsed.has(others[i].chapter_id);
+  while (idx > 0 && idx < others.length && same(idx - 1, idx)) idx += a < A(others[idx]) ? -1 : 1;
+  const f = L.frames.find((fr) => !fr.collapsed && a >= fr.aMin && a <= fr.aMax);
+  let group = f ? f.ep : null;
+  if (group) {
+    // must agree with the neighbours: both sides of the slot are inside that episode or on its border
+    const prev = others[idx - 1], next = others[idx];
+    const inRange = (prev && prev.chapter_id === group) || (next && next.chapter_id === group);
+    if (!inRange) group = null;
+  }
+  return { idx, group };
+}
+function sortBetween(list, idx) {
+  const prev = list[idx - 1], next = list[idx];
+  const p = prev ? Number(prev.sort_order) : null, n = next ? Number(next.sort_order) : null;
+  if (p === null && n === null) return 10;
+  if (p === null) return n - 10;
+  if (n === null) return p + 10;
+  return (p + n) / 2;
+}
+async function tlDrop() {
+  const d = TL.drag; TL.drag = null;
+  const ev = d.ev, o = d.over;
+  if (!o) { tlRender(); return; }
+  const others = tlOrdered().filter((x) => x.id !== ev.id);
+  const patch = { sort_order: sortBetween(others, o.idx), chapter_id: o.group, lift: Math.round(o.side * o.abs) };
+  Object.assign(ev, patch);
+  tlRender();
+  try {
+    await db.update("timeline_events", ev.id, patch);
+    await tlTidyEpisodes();
+  } catch (err) { toast(err.message, true); await refresh(); }
+}
+
+/* ---- dragging an episode header (height) ---- */
+function tlHdrMove(e) {
+  const p = TL.press, w = tlPointerWorld(e), w0 = TL.vp.toWorld(p.sx, p.sy);
+  const dCross = tlV() ? -(w.x - w0.x) : -(w.y - w0.y);
+  const H = clamp(p.H0 + dCross, p.need, 1600);
+  TL.hdr = { ep: p.ep, H };
+  D.chap[p.ep].frame_h = H;
+  tlRender();
+}
+async function tlHdrDrop() {
+  const h = TL.hdr; TL.hdr = null;
+  try { await db.update("chapters", h.ep, { frame_h: Math.round(h.H) }); } catch (err) { toast(err.message, true); }
+}
+
+/* ---- marquee ---- */
+function tlMarquee(e) {
+  const m = TL.marq, cv = $("#cv").getBoundingClientRect();
+  if (!m.moved && Math.hypot(e.clientX - m.x0, e.clientY - m.y0) < 5) return;
+  m.moved = true;
+  const x = Math.min(e.clientX, m.x0), y = Math.min(e.clientY, m.y0), w = Math.abs(e.clientX - m.x0), h = Math.abs(e.clientY - m.y0);
+  const box = $("#cv-marq");
+  box.hidden = false; box.style.cssText = `left:${x - cv.left}px;top:${y - cv.top}px;width:${w}px;height:${h}px`;
+  const sel = new Set(m.add ? m.base : []);
+  for (const [id, n] of TL.nodes) {
+    if (n.g.classList.contains("hid")) continue;
+    const r = n.lab.getBoundingClientRect();
+    if (r.left < x + w && r.right > x && r.top < y + h && r.bottom > y) sel.add(id);
+  }
+  TL.sel = sel; tlRenderSel();
+}
+function tlRenderSel() {
+  for (const [id, n] of TL.nodes) n.g.classList.toggle("sel", TL.sel.has(id));
+  tlSelUI();
+}
+function tlMarqueeEnd() {
+  const m = TL.marq; TL.marq = null;
+  $("#cv-marq").hidden = true;
+  if (!m.moved && !m.add) { TL.sel.clear(); tlRenderSel(); }
+}
+
+/* ---- menus ---- */
+function tlContext(e) {
+  e.preventDefault();
+  if (!isAdmin) return;
+  const hit = e.target.closest("[data-ev]"), fr = e.target.closest("[data-fr]");
+  if (hit) {
+    const id = Number(hit.dataset.ev);
+    if (!TL.sel.has(id)) { TL.sel.clear(); TL.sel.add(id); tlRender(); }
+    showMenu(e.clientX, e.clientY, "ev");
+  } else if (fr) showMenu(e.clientX, e.clientY, "fr", Number(fr.dataset.fr));
+  else showMenu(e.clientX, e.clientY, "bg");
+}
+function hideMenu() { const m = $("#cv-menu"); if (m) { m.classList.remove("on"); m.hidden = true; } }
+function showMenu(x, y, kind, ep) {
+  const m = $("#cv-menu"); if (!m) return;
+  const row = (id, icon, text, danger = "") => `<button type="button" data-mi="${id}" class="${danger}">${ic(icon)}<span>${text}</span></button>`;
+  let html = "";
+  if (kind === "bg") html = row("new", "plus", "Create event here");
+  if (kind === "ev") {
+    const one = TL.sel.size === 1;
+    html = `${one ? row("edit", "pencil", "Edit event") : ""}${tlCanMakeEpisode() ? row("episode", "folder-plus", "Create episode") : ""}<div class="mi-colors">${["blue", "red", "yellow"].map((c) => `<button class="sw sw-${c}" type="button" data-color="${c}" aria-label="${COLORS[c]}" title="${COLORS[c]}"></button>`).join("")}</div>${row("delete", "trash", `Delete ${TL.sel.size > 1 ? TL.sel.size + " events" : "event"}`, "danger")}`;
+  }
+  if (kind === "fr") {
+    TL.menuEp = ep;
+    html = `${row("fedit", "pencil", "Edit episode")}${row("ftoggle", "chevron-down", TL.collapsed.has(ep) ? "Expand" : "Collapse")}${row("fdelete", "folder-minus", "Delete episode (events stay)", "danger")}`;
+  }
+  TL.menuAt = { x, y };
+  m.innerHTML = html; m.hidden = false;
+  const r = $("#cv").getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = `${clamp(x - r.left, 8, r.width - w - 8)}px`; m.style.top = `${clamp(y - r.top, 8, r.height - h - 8)}px`;
+  requestAnimationFrame(() => m.classList.add("on"));
+}
+function tlMenuAction(b) {
+  const a = b.dataset.mi;
+  if (a === "new") { const at = TL.menuAt; hideMenu(); tlCreateAt(at.x, at.y); return; }
+  if (a === "edit") { hideMenu(); tlSbAction({ dataset: { sb: "edit" } }); return; }
+  if (a === "episode") { hideMenu(); tlMakeEpisode(); return; }
+  if (a === "ftoggle") { hideMenu(); tlToggle(TL.menuEp); return; }
+  if (a === "fedit") { hideMenu(); const ch = D.chap[TL.menuEp]; if (ch) openEditor("chapters", ch); return; }
+  if (a === "delete" || a === "fdelete") {
+    if (!b.classList.contains("armed")) { b.classList.add("armed"); b.lastChild.textContent = "Tap again to confirm"; return; }
+    hideMenu();
+    if (a === "delete") tlDeleteSelected(); else tlDeleteEpisode(TL.menuEp);
+  }
+}
+function tlSbAction(b) {
+  const a = b.dataset.sb;
+  if (a === "clear") { TL.sel.clear(); tlRender(); return; }
+  if (a === "edit") { const ev = tlSelected()[0]; if (ev) openEditor("timeline_events", ev); return; }
+  if (a === "episode") return tlMakeEpisode();
+  if (a === "delete") {
+    if (!b.classList?.contains("armed")) { b.classList.add("armed"); toast("Tap the bin again to delete"); setTimeout(() => b.classList.remove("armed"), 3000); return; }
+    tlDeleteSelected();
+  }
+}
+
+/* ---- actions ---- */
+function tlCreateAt(sx, sy) {
+  if (!isAdmin) return;
+  const w = TL.vp.toWorld(sx, sy), { a, c } = tlAC(w.x, w.y);
+  const cand = tlCandidate(a, -1);
+  const list = tlOrdered();
+  const thick = tlV() ? 156 : 57;
+  const abs = clamp(Math.abs(c) - thick / 2, 28, 600);
+  const side = c >= 0 ? 1 : -1;
+  const lift = Math.round(side * (tlV() ? 28 + (abs - 28) / 0.4 : Math.max(70, abs)));
+  openEditor("timeline_events", null, { sort_order: sortBetween(list, cand.idx), chapter_id: cand.group, lift, color: "blue" });
+}
+async function tlRecolor(color) {
+  const s = tlSelected(); if (!s.length) return;
+  s.forEach((e) => (e.color = color));
+  tlRender(); hideMenu();
+  try { await api(`/rest/v1/timeline_events?id=in.(${s.map((e) => e.id).join(",")})`, { method: "PATCH", body: { color } }); } catch (err) { toast(err.message, true); await refresh(); }
+}
+async function tlDeleteSelected() {
+  const s = tlSelected(); if (!s.length) return;
+  const ids = s.map((e) => e.id);
+  D.events = D.events.filter((e) => !ids.includes(e.id)); TL.sel.clear();
+  tlRender();
+  try { await api(`/rest/v1/timeline_events?id=in.(${ids.join(",")})`, { method: "DELETE" }); await tlTidyEpisodes(); toast(ids.length > 1 ? "Events deleted" : "Event deleted"); } catch (err) { toast(err.message, true); await refresh(); }
+}
+function tlToggle(ep) {
+  TL.collapsed.has(ep) ? TL.collapsed.delete(ep) : TL.collapsed.add(ep);
+  localStorage.setItem("cn_collapsed", JSON.stringify([...TL.collapsed]));
+  TL.sel = new Set([...TL.sel].filter((id) => D.events.find((e) => e.id === id)?.chapter_id !== ep));
+  tlRender();
+}
+async function tlMakeEpisode() {
+  if (!tlCanMakeEpisode()) { toast("Pick events that sit next to each other and are not in an episode yet.", true); return; }
+  const s = tlSelected().sort((a, b) => Number(a.sort_order) - Number(b.sort_order));
+  try {
+    const n = D.chapters.reduce((m, c) => (c.season === 1 ? Math.max(m, c.number) : m), 0) + 1;
+    const ch = await db.insert("chapters", { season: 1, number: n + 1000, title: `Episode ${n}`, status: "planned" });
+    D.chapters.push(ch); D.chap[ch.id] = ch;
+    await api(`/rest/v1/timeline_events?id=in.(${s.map((e) => e.id).join(",")})`, { method: "PATCH", body: { chapter_id: ch.id } });
+    s.forEach((e) => (e.chapter_id = ch.id));
+    TL.sel.clear(); tlRender();
+    await tlTidyEpisodes();
+    toast("Episode created");
+  } catch (err) { toast(err.message, true); await refresh(); }
+}
+async function tlDeleteEpisode(ep) {
+  D.events.forEach((e) => { if (e.chapter_id === ep) e.chapter_id = null; });
+  D.chapters = D.chapters.filter((c) => c.id !== ep); delete D.chap[ep]; TL.collapsed.delete(ep);
+  tlRender();
+  try { await db.remove("chapters", ep); await tlTidyEpisodes(); toast("Episode deleted. Its events are still there."); } catch (err) { toast(err.message, true); await refresh(); }
+}
+// Keeps episode numbers equal to their place on the line, and drops episodes that ended up empty and unwritten.
+let tidying = false;
+async function tlTidyEpisodes() {
+  if (tidying || !isAdmin) return; tidying = true;
+  try {
+    const used = new Set(D.events.map((e) => e.chapter_id).filter(Boolean));
+    for (const c of D.chapters.slice()) {
+      if (!used.has(c.id) && !c.summary && !c.notes && c.status === "planned" && /^Episode \d+$/i.test(c.title || "")) {
+        await db.remove("chapters", c.id);
+        D.chapters = D.chapters.filter((x) => x.id !== c.id); delete D.chap[c.id];
+      }
+    }
+    const ranks = episodeRanks();
+    const todo = D.chapters.filter((c) => ranks.has(c.id) && (c.season !== 1 || c.number !== ranks.get(c.id)));
+    for (const c of todo) await db.update("chapters", c.id, { season: 1, number: 100000 + c.id });
+    for (const c of todo) {
+      const n = ranks.get(c.id), title = /^Episode \d+$/i.test(c.title || "") ? `Episode ${n}` : c.title;
+      const row = await db.update("chapters", c.id, { season: 1, number: n, title });
+      Object.assign(c, row);
+    }
+    tlRender();
+  } catch (err) { console.warn(err); } finally { tidying = false; }
+}
+
+/* ---- hooks used by app.js ---- */
+window.PAGE_HOOKS = window.PAGE_HOOKS || {};
+window.PAGE_HOOKS.timeline = { page: timelinePage, mount: tlMount, unmount: tlUnmount, refresh: () => { if ($("#cv")) { tlRender(); return true; } return false; }, canvas: true };

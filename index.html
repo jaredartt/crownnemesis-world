@@ -7,34 +7,18 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="robots" content="noindex">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="fonts/cinzel-latin-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/quicksand-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/cinzel-latin-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/lexend-latin-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="canvas.css">
 </head>
 <body>
 <a class="skip" href="#view" id="skip">Skip to content</a>
 
-<header class="bar" id="bar">
-  <a class="logo" href="#home" aria-label="Crown Nemesis, home">
-    <span class="logo-mark"><i class="ti" style="--i:url(icons/filled/crown.svg)" aria-hidden="true"></i></span>
-    <span>Crown Nemesis</span>
-  </a>
-  <nav class="links" id="links" aria-label="Sections"></nav>
-  <div class="bar-actions">
-    <button class="iconbtn" id="acct" type="button" aria-label="Account"></button>
-    <button class="menu-btn" id="menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="drawer">
-      <span class="menu-label">Menu</span>
-      <span class="menu-icon" aria-hidden="true">
-        <i class="ti ico-open" style="--i:url(icons/outline/menu-2.svg)"></i>
-        <i class="ti ico-close" style="--i:url(icons/outline/x.svg)"></i>
-      </span>
-    </button>
-  </div>
+<header class="top" id="top">
+  <a class="mm" id="mm" href="#home" aria-label="Main menu"><span class="dia"><i class="ti" style="--i:url(icons/outline/chevron-left.svg)" aria-hidden="true"></i></span><span class="mm-t">Main menu</span></a>
+  <div class="top-r"><button class="dia-btn" id="acct" type="button" aria-label="Account"></button></div>
 </header>
-
-<div class="drawer" id="drawer" inert>
-  <nav id="drawer-links" aria-label="Sections"></nav>
-</div>
 
 <main id="view" tabindex="-1" aria-live="polite" aria-busy="true">
   <div class="wrap">
@@ -63,6 +47,9 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="canvas.js"></script>
+<script src="timeline.js"></script>
+<script src="map.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

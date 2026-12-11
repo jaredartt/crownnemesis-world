@@ -1,7 +1,8 @@
 Fonts bundled with this site, both licensed under the SIL Open Font License 1.1.
-Unbounded: https://fonts.google.com/specimen/Unbounded   Quicksand: https://fonts.google.com/specimen/Quicksand
+Cinzel: https://fonts.google.com/specimen/Cinzel   Lexend: https://fonts.google.com/specimen/Lexend
 
-Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)
+Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
+Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
