@@ -100,9 +100,10 @@ function tlFit() {
 function tlItems(over) {
   let list = tlOrdered();
   if (over) {
-    const ev = list.find((e) => e.id === over.id);
-    list = list.filter((e) => e.id !== over.id);
-    list.splice(over.idx, 0, { ...ev, chapter_id: over.group, lift: over.side * over.abs });
+    const ids = over.ids || [over.id];
+    const moved = ids.map((id) => list.find((e) => e.id === id)).filter(Boolean);
+    list = list.filter((e) => !ids.includes(e.id));
+    list.splice(over.idx, 0, ...moved.map((ev) => ({ ...ev, chapter_id: over.group, lift: over.lifts ? over.lifts[ev.id] : over.side * over.abs })));
   }
   const items = [];
   const V = tlV();
@@ -220,7 +221,7 @@ function tlRender() {
   const L = tlLayout(tlItems(TL.drag?.over));
   TL.L = L;
   const V = tlV();
-  const dragId = TL.drag?.id;
+  const held = TL.drag ? new Set(TL.drag.ids) : null;
   for (const [id, n] of TL.nodes) {
     const p = L.pos.get(id);
     if (!p) continue;
@@ -228,7 +229,7 @@ function tlRender() {
     const lw = V ? 156 : m.w, lh = V ? m.h : 57;
     n.g.classList.toggle("hid", !!p.hidden);
     n.g.classList.toggle("sel", TL.sel.has(id));
-    n.g.classList.toggle("dragging", id === dragId);
+    n.g.classList.toggle("dragging", !!held?.has(id));
     if (p.hidden) {
       const c = tlBlockC(p.a), l0 = tlXY(p.a, 0);
       n.lab.style.transform = `translate(${c.x - lw / 2}px,${c.y - lh / 2}px) scale(.4)`;
@@ -237,7 +238,7 @@ function tlRender() {
       continue;
     }
     const side = p.side, abs = p.abs;
-    if (id !== dragId) {
+    if (!held?.has(id)) {
       const mid = tlXY(p.a, side * (abs + p.thick / 2));
       n.lab.style.transform = `translate(${Math.round(mid.x - lw / 2)}px,${Math.round(mid.y - lh / 2)}px)`;
     }
@@ -429,33 +430,34 @@ function tlEvMove(e) {
   const p = TL.press;
   const ev = D.events.find((x) => x.id === p.id);
   const n = TL.nodes.get(p.id);
+  const V = tlV(), thick = V ? 156 : 57;
   if (!TL.drag) {
     const r = n.lab.getBoundingClientRect(), k = TL.vp.k;
-    TL.drag = { id: p.id, gx: (e.clientX - (r.left + r.width / 2)) / k, gy: (e.clientY - (r.top + r.height / 2)) / k, over: null, ev };
+    // dragging one of several selected events moves them all, keeping their distances
+    const picked = TL.sel.has(p.id) ? [...TL.sel] : [p.id];
+    const ids = tlOrdered().map((x) => x.id).filter((id) => picked.includes(id) && TL.L.pos.get(id) && !TL.L.pos.get(id).hidden && TL.nodes.has(id));
+    if (!ids.includes(p.id)) ids.push(p.id);
+    const ctr = (id) => { const q = TL.L.pos.get(id); return { a: q.a, c: q.side * (q.abs + q.thick / 2) }; };
+    const lead = ctr(p.id), offs = new Map(ids.map((id) => { const q = ctr(id); return [id, { da: q.a - lead.a, dc: q.c - lead.c }]; }));
+    TL.drag = { id: p.id, ids, offs, gx: (e.clientX - (r.left + r.width / 2)) / k, gy: (e.clientY - (r.top + r.height / 2)) / k, over: null, ev };
     if (!TL.sel.has(p.id)) { TL.sel.clear(); TL.sel.add(p.id); }
     TL.vp.stop();
   }
   const w = tlPointerWorld(e), d = TL.drag;
   const cx = w.x - d.gx, cy = w.y - d.gy;               // label centre, world
   const { a, c } = tlAC(cx, cy);
-  const m = TL.meas.get(p.id) || { w: 160, h: 48 };
-  const thick = tlV() ? 156 : 57;
-  const side = c >= 0 ? 1 : -1;
-  const abs = clamp(Math.abs(c) - thick / 2, 28, tlV() ? 300 : 1200);
-  const cand = tlCandidate(a, p.id);
-  d.over = { id: p.id, idx: cand.idx, group: cand.group, side: tlV() ? Math.sign(Number(ev.lift) || 1) : side, abs: tlV() ? Math.max(28, Math.abs(Number(ev.lift) || 110)) : abs };
+  const meanDa = d.ids.reduce((t, id) => t + d.offs.get(id).da, 0) / d.ids.length;
+  const cand = tlCandidate(a + meanDa, d.ids);
+  const lifts = {};
+  for (const id of d.ids) {
+    const o = d.offs.get(id), mc = c + o.dc, x = D.events.find((q) => q.id === id);
+    lifts[id] = V ? Number(x.lift) : Math.round((mc >= 0 ? 1 : -1) * clamp(Math.abs(mc) - thick / 2, 28, 1200));
+  }
+  d.over = { id: p.id, ids: d.ids, idx: cand.idx, group: cand.group, lifts };
   d.cx = cx; d.cy = cy;
   tlRender();
-  // the label itself follows the pointer exactly
-  const lw = tlV() ? 156 : m.w, lh = tlV() ? m.h : 57;
-  n.lab.style.transform = `translate(${cx - lw / 2}px,${cy - lh / 2}px)`;
-  // the stem and the diamond follow the label too (no easing while it is held), so the shape never detaches
-  const near = Math.max(0, Math.abs(c) - thick / 2);
-  const rot = tlV() ? (side > 0 ? -90 : 90) : (side > 0 ? 0 : 180);
-  const armEdge = tlXY(a, side * near), mk = tlXY(a, 0);
-  n.arm.style.transform = `translate(${Math.round(armEdge.x - 20)}px,${Math.round(armEdge.y)}px) rotate(${rot}deg)`;
-  n.arm.style.height = `${Math.round(near)}px`;
-  n.mk.style.transform = `translate(${Math.round(mk.x - 8)}px,${Math.round(mk.y - 12)}px)`;
+  // held labels follow the pointer exactly; their stems and diamonds follow too (no easing), so the shape never detaches
+  for (const id of d.ids) { const o = d.offs.get(id); tlPlaceHeld(id, a + o.da, c + o.dc); }
   // edge scroll: keep the canvas moving when the pointer nears the borders
   const r = TL.vp.rect(), edge = 60;
   let sx = 0, sy = 0;
@@ -463,10 +465,22 @@ function tlEvMove(e) {
   if (e.clientY < r.top + edge + 60) sy = 14; else if (e.clientY > r.bottom - edge - 40) sy = -14;
   if (sx || sy) TL.vp.nudge(sx, sy);
 }
+function tlPlaceHeld(id, a, c) {
+  const n = TL.nodes.get(id); if (!n) return;
+  const V = tlV(), thick = V ? 156 : 57, m = TL.meas.get(id) || { w: 160, h: 48 };
+  const ctr = tlXY(a, c), lw = V ? 156 : m.w, lh = V ? m.h : 57;
+  n.lab.style.transform = `translate(${ctr.x - lw / 2}px,${ctr.y - lh / 2}px)`;
+  const side = c >= 0 ? 1 : -1, near = Math.max(0, Math.abs(c) - thick / 2);
+  const rot = V ? (side > 0 ? -90 : 90) : (side > 0 ? 0 : 180);
+  const armEdge = tlXY(a, side * near), mk = tlXY(a, 0);
+  n.arm.style.transform = `translate(${Math.round(armEdge.x - 20)}px,${Math.round(armEdge.y)}px) rotate(${rot}deg)`;
+  n.arm.style.height = `${Math.round(near)}px`;
+  n.mk.style.transform = `translate(${Math.round(mk.x - 8)}px,${Math.round(mk.y - 12)}px)`;
+}
 // where would an event dropped at along-axis position `a` land?
-function tlCandidate(a, selfId) {
-  const L = TL.L;
-  const others = tlOrdered().filter((x) => x.id !== selfId);
+function tlCandidate(a, selfIds) {
+  const L = TL.L, skip = [].concat(selfIds);
+  const others = tlOrdered().filter((x) => !skip.includes(x.id));
   const A = (x) => L.pos.get(x.id)?.a ?? 0;
   let idx = others.filter((x) => A(x) < a).length;
   // never split a collapsed episode
@@ -493,16 +507,20 @@ function sortBetween(list, idx) {
 async function tlDrop() {
   const before = tlSnap();
   const d = TL.drag; TL.drag = null;
-  const ev = d.ev, o = d.over;
+  const o = d.over;
   if (!o) { tlRender(); return; }
-  const others = tlOrdered().filter((x) => x.id !== ev.id);
-  const patch = { sort_order: sortBetween(others, o.idx), chapter_id: o.group, lift: tlV() ? ev.lift : Math.round(o.side * o.abs) };
-  Object.assign(ev, patch);
+  const ids = d.ids, k = ids.length;
+  const others = tlOrdered().filter((x) => !ids.includes(x.id));
+  const prev = others[o.idx - 1], next = others[o.idx];
+  const p0 = prev ? Number(prev.sort_order) : null, n0 = next ? Number(next.sort_order) : null;
+  const order = (i) => (p0 !== null && n0 !== null ? p0 + ((n0 - p0) * (i + 1)) / (k + 1) : p0 !== null ? p0 + 10 * (i + 1) : n0 !== null ? n0 - 10 * (k - i) : 10 * (i + 1));
+  const moves = ids.map((id, i) => ({ ev: D.events.find((x) => x.id === id), patch: { sort_order: order(i), chapter_id: o.group, lift: o.lifts[id] } }));
+  for (const m of moves) Object.assign(m.ev, m.patch);
   tlRender();
   try {
-    await db.update("timeline_events", ev.id, patch);
+    for (const m of moves) await db.update("timeline_events", m.ev.id, m.patch);
     await tlTidyEpisodes();
-    await tlCommit("Move event", before);
+    await tlCommit(k > 1 ? "Move events" : "Move event", before);
   } catch (err) { toast(err.message, true); await refresh(); }
 }
 
