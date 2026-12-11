@@ -198,5 +198,105 @@
     "status": "open",
     "title": "Story opening",
     "updated_at": "2026-12-09T21:48:09.522441+00:00"
+  },
+  {
+    "body": "Jared will design the site in Figma (and InDesign). Do not change the site until then. His ideas:\n1. HOME = map of Terrestria (2 planets exist: Terrestria and Elevatia). Click a country: see its main characters (king or queen, jester, commanders...). Click a character: the same character sheet as the Characters page.\n2. MAP VERSIONS: the first map shows the world at the start of the story (Nemesis exiled). Jared uploads new map images over time. Countries can be destroyed, fused or newly formed (e.g. Nemesis founds a country for some years, tempted by a crown). Above the map, a selector says \"as of episode N\" so he can switch versions.\n3. CHARACTERS: search box plus filters (birthplace, class such as mage, swordsman, rogue). Characters and map are linked (character -> country).\n4. TIMELINE: a line, left to right on desktop and top to bottom on mobile, infinite. Right click to create an event (title, short description, characters involved). Events can be dragged along the line. Drag-select several neighbouring events, right click one, \"create episode\": the events are grouped under an episode that can be collapsed. Goal: put all events first, then merge them into webtoon episodes.\n5. Style: very minimalist, practical, functional. He will provide the full look.\nLikely data needs: map_versions (image, from_episode), locations.kind country, characters.class and birthplace filters, events grouped into episodes (chapter_id).",
+    "category": "idea",
+    "created_at": "2026-12-11T18:18:59.831611+00:00",
+    "id": 27,
+    "is_public": true,
+    "status": "open",
+    "title": "Website redesign brief (Jared, Dec 2026) - DO NOT BUILD until the Figma file arrives",
+    "updated_at": "2026-12-11T18:18:59.831611+00:00"
+  },
+  {
+    "body": "Budget: 20 hours per episode (one a month). Fantasy backgrounds are the biggest worry. Findings: common practice is a 3D base for the background, then paint and finish over it in Clip Studio Paint. Options: (a) Clip Studio Paint own 3D materials and free assets (CSP EX/PRO), (b) SketchUp (easier than Blender) for blocking rooms and streets, exported then imported, (c) Blender, harder to learn. CSP imports OBJ, FBX, glTF/GLB and its own format; colours and textures from outside models can import badly. Jared does not want to learn Blender yet. Minecraft is only a rough perspective base, blocks must be repainted. Plan: build a reusable library of key locations per country BEFORE the series (a few camera angles each), then reuse with zoom and blur. Caveat: sources were tutorials and shops, no interviews with top Webtoon creators were found, so what the very top artists do is unverified. Check licences before using free 3D models.",
+    "category": "idea",
+    "created_at": "2026-12-11T18:18:59.831611+00:00",
+    "id": 28,
+    "is_public": true,
+    "status": "open",
+    "title": "Webtoon backgrounds: research (Dec 2026)",
+    "updated_at": "2026-12-11T18:18:59.831611+00:00"
+  },
+  {
+    "body": "WEBTOON's volunteer fan-translation service (WEBTOON Translate) was shut down in late 2025. The replacement is the CANVAS Translation Program: the creator controls translations. Requirement reported: at least 10 published episodes and over 2,000 global page views in the last year. Languages in the beta include English and Spanish. Readers cannot translate series, only comments. Re-check the official WEBTOON notice before relying on this.",
+    "category": "idea",
+    "created_at": "2026-12-11T18:18:59.831611+00:00",
+    "id": 29,
+    "is_public": true,
+    "status": "open",
+    "title": "Translating the webtoon (research, Dec 2026)",
+    "updated_at": "2026-12-11T18:18:59.831611+00:00"
+  },
+  {
+    "body": "Country: kingdom (ruled by a king or queen), empire (emperor), realm (poetic, any land), nation, duchy or principality for smaller ones. Ruler: king, queen, monarch, emperor, regent (rules for someone else). Joker: jester or court fool. Military: general, commander, captain, knight, soldier. Advisers: chancellor, vizier, court mage. Classes: mage, swordsman, rogue, archer, healer or cleric, knight, assassin, bard.",
+    "category": "idea",
+    "created_at": "2026-12-11T18:18:59.831611+00:00",
+    "id": 30,
+    "is_public": true,
+    "status": "open",
+    "title": "English terms for the world (glossary)",
+    "updated_at": "2026-12-11T18:18:59.831611+00:00"
+  },
+  {
+    "body": "Not in Okara. Okara is a separate country with a corrupt kingdom. Note: the older Season 1 scope note still says \"only Okara\", check it.",
+    "category": "decision",
+    "created_at": "2026-12-11T18:42:46.813448+00:00",
+    "id": 31,
+    "is_public": true,
+    "status": "open",
+    "title": "The story starts in the forest of Namiria",
+    "updated_at": "2026-12-11T18:42:46.813448+00:00"
+  },
+  {
+    "body": "Events are grouped into episodes like folders. Jared will often move events around: delete an episode folder WITHOUT deleting its events, split one episode into two, merge, regroup. Events can be dragged along the line. Story order is the order of the line.",
+    "category": "rule",
+    "created_at": "2026-12-11T18:42:46.813448+00:00",
+    "id": 32,
+    "is_public": true,
+    "status": "open",
+    "title": "Website: the timeline must be easy to juggle",
+    "updated_at": "2026-12-11T18:42:46.813448+00:00"
+  },
+  {
+    "body": "A place is not the same over time (Namiria in episode 1 is not Namiria in episode 20: new ruler, new government, destroyed...). Each place has versions per episode. A character can live in different places over time, each tied to an episode (e.g. ep 1 Namiria, ep 7 Black Desert, ep 21 Golden Mountain). Plan: tables for place versions and for character-place with a from-episode field.",
+    "category": "rule",
+    "created_at": "2026-12-11T18:42:46.813448+00:00",
+    "id": 33,
+    "is_public": true,
+    "status": "open",
+    "title": "Website: places and characters change by episode",
+    "updated_at": "2026-12-11T18:42:46.813448+00:00"
+  },
+  {
+    "body": "Red = life-changing, tension (a new member joins the team). Blue = calm, nothing crucial (characters talking). Yellow = something ends, uncertainty (a loss, a kingdom ends, a farewell). Goal: every episode has at least one red or one yellow, and a red usually comes before a yellow. Blue is always present.",
+    "category": "rule",
+    "created_at": "2026-12-11T18:42:46.813448+00:00",
+    "id": 34,
+    "is_public": true,
+    "status": "open",
+    "title": "Event colours (draft, still brainstorming)",
+    "updated_at": "2026-12-11T18:42:46.813448+00:00"
+  },
+  {
+    "body": "Jared does not want \"humans\" or \"men\". Options: Terrans, Terrestrians, Landfolk, Earthborn, Dwellers, Kin, or keep \"mortals\".",
+    "category": "idea",
+    "created_at": "2026-12-11T18:42:46.813448+00:00",
+    "id": 35,
+    "is_public": true,
+    "status": "open",
+    "title": "What to call the people of Terrestria",
+    "updated_at": "2026-12-11T18:42:46.813448+00:00"
+  },
+  {
+    "body": "Namiria, Altea, Koros, Synthea, Okara, Tholus. More will be added over time.",
+    "category": "idea",
+    "created_at": "2026-12-11T18:42:46.813448+00:00",
+    "id": 36,
+    "is_public": true,
+    "status": "open",
+    "title": "Countries so far",
+    "updated_at": "2026-12-11T18:42:46.813448+00:00"
   }
 ]

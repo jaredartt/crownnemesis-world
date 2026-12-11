@@ -260,7 +260,7 @@
     "first_chapter_id": null,
     "flaw": null,
     "goal": null,
-    "home_id": null,
+    "home_id": 8,
     "id": 13,
     "is_main": false,
     "kind": "other",
@@ -272,8 +272,8 @@
     "slug": "umiro",
     "sort_order": 201,
     "status": "alive",
-    "summary": null,
-    "updated_at": "2026-12-09T19:51:27.740425+00:00"
+    "summary": "Frog-like water creature from the swamps of Synthea.",
+    "updated_at": "2026-12-11T18:42:46.813448+00:00"
   },
   {
     "alias": null,
@@ -283,7 +283,7 @@
     "first_chapter_id": null,
     "flaw": null,
     "goal": null,
-    "home_id": null,
+    "home_id": 6,
     "id": 14,
     "is_main": false,
     "kind": "other",
@@ -296,7 +296,7 @@
     "sort_order": 202,
     "status": "alive",
     "summary": null,
-    "updated_at": "2026-12-09T19:51:27.740425+00:00"
+    "updated_at": "2026-12-11T18:42:46.813448+00:00"
   },
   {
     "alias": null,
@@ -421,7 +421,7 @@
     "first_chapter_id": null,
     "flaw": null,
     "goal": null,
-    "home_id": null,
+    "home_id": 7,
     "id": 20,
     "is_main": false,
     "kind": "other",
@@ -433,8 +433,8 @@
     "slug": "dione-and-grifo",
     "sort_order": 208,
     "status": "alive",
-    "summary": null,
-    "updated_at": "2026-12-09T19:51:27.740425+00:00"
+    "summary": "Independent rogue warriors from Koros, who fight for their own good.",
+    "updated_at": "2026-12-11T18:42:46.813448+00:00"
   },
   {
     "alias": null,
