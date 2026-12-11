@@ -323,7 +323,7 @@ function tlSelUI() {
     const hint = one ? "Tap another event to select several" : "Tap an event to add or remove it";
     const quick = isAdmin ? `${tlCanMakeEpisode() ? `<button class="cv-btn" type="button" data-sb="episode" aria-label="Create episode" title="Create episode">${ic("folder-plus")}</button>` : ""}<button class="cv-btn" type="button" data-sb="delete" aria-label="Delete" title="Delete">${ic("trash")}</button>` : "";
     bar.classList.add("slim"); bar.classList.toggle("open", !!TL.sbOpen);
-    bar.innerHTML = `<div class="sb-row"><button class="sb-t" type="button" data-sb="more"><b>${one ? esc(one.title) : `${s.length} events selected`}</b><small>${hint}</small></button>${quick}<button class="cv-btn" type="button" data-sb="more" aria-label="Details" aria-expanded="${!!TL.sbOpen}">${ic(TL.sbOpen ? "chevron-down" : "chevron-up")}</button><button class="cv-btn close" type="button" data-sb="clear" aria-label="Clear selection">${ic("x")}</button></div>${TL.sbOpen ? `<div class="sb-full">${info}${acts}</div>` : ""}`;
+    bar.innerHTML = `<div class="sb-row"><button class="sb-t" type="button" data-sb="more"><b>${one ? esc(one.title) : `${s.length} events selected`}</b><small>${hint}</small></button>${quick}${isAdmin && one ? `<button class="cv-btn" type="button" data-sb="edit" aria-label="Edit" title="Edit">${ic("pencil")}</button>` : ""}<button class="cv-btn close" type="button" data-sb="clear" aria-label="Clear selection">${ic("x")}</button></div>${TL.sbOpen ? `<div class="sb-full">${info}${acts}</div>` : ""}`;
   } else {
     bar.classList.remove("slim");
     bar.innerHTML = `${info}${acts}<button class="cv-btn close" type="button" data-sb="clear" aria-label="Clear selection">${ic("x")}</button>`;
