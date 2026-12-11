@@ -26,7 +26,7 @@ Read `notes` where `category='meta'` too (how Jared likes to work). Then answer 
   no "working idea", "TBD" or "name may change" remarks. Put those in private `notes` instead.
   Use `apply_migration` for schema changes (keep RLS on, SELECT-only policy for anon, no write policies).
 - **Jared edits from the site itself.** The site is his personal workspace (not for readers): `#setup` creates his account,
-  the "Sign in" button (top-right, becomes "Sign out") signs in, then pencil/add/delete controls appear on every page and in character sheets;
+  the "Sign in" button (top-right, hidden once signed in; there is no Sign out) signs in, then pencil/add/delete controls appear on every page and in character sheets;
   images upload from the browser to the public Storage bucket `story-images`. Write access = RLS policies that check
   `exists(select 1 from public.admins where user_id = (select auth.uid()))`. After Jared creates his account at `#setup`
   and says "done": confirm the email in `auth.users` if needed and insert his `user_id` into `public.admins`.
@@ -75,7 +75,7 @@ Editing is admin-only and happens on the site (right-click / long-press on the t
 **Front end only shows Map, Timeline, Episodes, Characters** (Jared asked to hide gods, crowns, places, drafts, gallery, lore, production, updates and the open-questions list; their code/tables stay for reference, `SECTIONS` in app.js controls what is reachable).
 Script colours: description and dialogue text black, character names inside dialogue light blue (`--blue-d`), (tone) grey (not italic), dialogue has a light-blue bar; description<->dialogue gets more spacing than same-type lines. Menu tiles use blue/red/green/yellow (green `#2E5442`/`#7FD3A0`). Keep the home premise under 40 words.
 **Episodes page** (`#episodes`, `#episodes/ep-<chapter id>`): the script. Each episode shows its timeline events as colour tags and its frames (`script_frames`: chapter_id, body, sort_order).
-Frame text format: lines starting with `-` = dialogue (blue `--blue-d`), `(…)` = tone (grey italic `--grey`), anything else = description (black); character names become links to their sheet.
+Frame text format: lines starting with `-` = dialogue (names as grey chips), `(…)` = tone (grey, not italic, `--grey`), anything else = description (black); character names become links to their sheet.
 **Back button**: `navStack` in app.js; top-left Back (and inside the character sheet) goes to the previous place.
 The old Chapters page is gone (episodes live on the timeline).
 
@@ -116,3 +116,4 @@ The site is only for Jared and he does not mind if anyone sees it. Everything is
 - Phone timeline: the line is on the left and every event hangs on its right in one column (side/lift are only used on desktop; dragging on the phone only reorders and keeps `lift`). An expanded episode is an outline with a black vertical band on the left of the line holding its name and the collapse arrow. The selection bar is slim on phone (tap the title/arrow for details) so events stay tappable; once something is selected, tapping other events adds/removes them.
 - A place chip in an event (`data-goto-map`) calls `goToPlace()` in map.js, which opens the map version that has that pin and centres on it. Character names in dialogue are grey `.who-link` chips without icon.
 - Dragging one of several selected events moves them all together (same offsets while held; on drop they land next to each other in their old order, each keeping its offset from the dragged one). See `tlEvMove` / `tlPlaceHeld` / `tlDrop`.
+- Favicon = red rhombus with the Tabler crown (`favicon.svg`, `favicon-32.png`, `favicon-192.png`, `apple-touch-icon.png`); the same logo (`.logo`) sits next to the title on the main menu. Undo/redo rhombuses must not change size on hover/press.
