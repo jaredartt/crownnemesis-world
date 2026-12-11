@@ -419,7 +419,7 @@ function sheetHtml(c) {
     relHtml = `<div class="block"><div class="block-head">${lab("Relationships")}<button class="btn small" type="button" data-add-rel="${c.id}">${ic("plus")} Add</button></div><div class="rels">${mine.map((r) => {
       const out = r.from_id === c.id;
       const o = D.char[out ? r.to_id : r.from_id];
-      return o ? `<div class="relwrap"><button class="rel" type="button" data-open="${esc(o.slug)}">${dot(o)}<span class="name">${esc(o.name)}</span><span class="kinds"><span class="tag">${ic(out ? "arrow-right" : "arrow-left")}${label(r.kind)}</span></span>${r.description ? `<span class="why">${esc(r.description)}</span>` : ""}</button>${editBtn("relationships", r.id)}</div>` : "";
+      return o ? `<div class="relwrap"><button class="rel" type="button" data-open="${esc(o.slug)}">${dot(o)}<span class="name">${esc(o.name)}</span><span class="kinds"><span class="tag">${ic(out ? "arrow-right" : "arrow-left")}${label(r.kind)}</span>${r.since_chapter_id && D.chap[r.since_chapter_id] ? `<span class="tag">Since ${esc(epLabel(r.since_chapter_id).split(" · ")[0])}</span>` : ""}</span>${r.description ? `<span class="why">${esc(r.description)}</span>` : ""}</button>${editBtn("relationships", r.id)}</div>` : "";
     }).join("")}</div></div>`;
   } else {
     const rels = new Map();
@@ -497,7 +497,7 @@ const SCHEMA = {
   images: { one: "image", defaults: { kind: "art", sort_order: 100 }, fields: [
     F("url", "image", "Image", { folder: "gallery", req: 1 }), F("title", "text", "Title"), F("caption", "area", "Caption"), F("character_id", "ref", "Character", { ref: "characters" }), F("sort_order", "number", "Order", { req: 1 })] },
   relationships: { one: "relationship", defaults: {}, fields: [
-    F("from_id", "ref", "From", { ref: "characters", req: 1 }), F("to_id", "ref", "To", { ref: "characters", req: 1 }), F("kind", "text", "Kind (friend, enemy, mentor...)", { req: 1 }), F("description", "area", "What is between them"), F("since", "text", "Since")] },
+    F("from_id", "ref", "From", { ref: "characters", req: 1 }), F("to_id", "ref", "To", { ref: "characters", req: 1 }), F("kind", "text", "Kind (friend, enemy, mentor...)", { req: 1 }), F("description", "area", "What is between them"), F("since_chapter_id", "ref", "Since episode", { ref: "chapters" })] },
 };
 const REF_LABEL = {
   characters: (r) => r.name, locations: (r) => r.name, gods: (r) => r.name,
@@ -526,7 +526,7 @@ function fieldHtml(f, v, defaults) {
   if (f.t === "number") return `<div class="field">${lab}<input class="input" id="${id}" name="${f.k}" type="number" inputmode="decimal" step="${f.step || 1}" value="${esc(v ?? "")}"${req}></div>`;
   if (f.t === "select") return `<div class="field">${lab}<select class="input" id="${id}" name="${f.k}"${req}>${f.opts.map((o) => `<option value="${esc(o)}" ${o === v ? "selected" : ""}>${f.names ? esc(f.names[o]) : label(o)}</option>`).join("")}</select></div>`;
   if (f.t === "ref") {
-    const rows = refRows(f.ref).slice().sort((a, b) => REF_LABEL[f.ref](a).localeCompare(REF_LABEL[f.ref](b)));
+    const rows = refRows(f.ref).slice().sort((a, b) => (f.ref === "chapters" ? Number(episodeRank(a.id)) - Number(episodeRank(b.id)) : REF_LABEL[f.ref](a).localeCompare(REF_LABEL[f.ref](b))));
     return `<div class="field">${lab}<select class="input" id="${id}" name="${f.k}"${req}>${f.req ? "" : `<option value="">None</option>`}${rows.map((r) => `<option value="${r.id}" ${r.id === v ? "selected" : ""}>${esc(REF_LABEL[f.ref](r))}</option>`).join("")}</select></div>`;
   }
   if (f.t === "bool") return `<div class="field"><label class="switch"><input type="checkbox" id="${id}" name="${f.k}" ${v ? "checked" : ""}><span>${esc(f.l)}</span></label></div>`;

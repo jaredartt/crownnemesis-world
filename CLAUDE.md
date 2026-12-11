@@ -117,3 +117,4 @@ The site is only for Jared and he does not mind if anyone sees it. Everything is
 - A place chip in an event (`data-goto-map`) calls `goToPlace()` in map.js, which opens the map version that has that pin and centres on it. Character names in dialogue are grey `.who-link` chips without icon.
 - Dragging one of several selected events moves them all together (same offsets while held; on drop they land next to each other in their old order, each keeping its offset from the dragged one). See `tlEvMove` / `tlPlaceHeld` / `tlDrop`.
 - Favicon = red rhombus with the Tabler crown (`favicon.svg`, `favicon-32.png`, `favicon-192.png`, `apple-touch-icon.png`); the same logo (`.logo`) sits next to the title on the main menu. Undo/redo rhombuses must not change size on hover/press.
+- Relationships: "Since" is now `relationships.since_chapter_id` (an episode picked from a list, shown as "Since Ep. N" on the character sheet); the old text column `since` is unused.
