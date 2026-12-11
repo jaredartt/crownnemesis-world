@@ -707,7 +707,7 @@ function renderSection() {
 function route() {
   if (!D.characters) return; // still loading; the first route() runs after load
   const [s, slug] = decodeURIComponent(location.hash.slice(1)).split("/");
-  const sec = s === "home" || SECTIONS.some(([k]) => k === s) ? s : s === "setup" ? "map" : cur || "map";
+  const sec = s === "home" || SECTIONS.some(([k]) => k === s) ? s : "home";
   if (s === "setup" && !session && !editor.open) openAuth("setup");
   let epChange = false;
   if (sec === "episodes") {

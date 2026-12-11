@@ -62,7 +62,7 @@ Palette comes from the Figma: rail `#F2EFF7`; blue event `#383764` (marker `#B5A
 Everything animates with ease-out (`--ease` / `--e` = cubic-bezier(.16,1,.3,1)), CSS only, respecting `prefers-reduced-motion`.
 Icons: only Tabler (`ic()`), diamonds/beaks are CSS (clip-path, radial gradients) because the Figma draws them.
 No credits, "made by" lines or developer notes on the site.
-**Structure**: landing = `#map` (Map of Terrestria). Every page has the top-left diamond "Main menu" button (`#home` = menu with tiles).
+**Structure**: landing (empty URL) = `#home` (the main menu); the Map is `#map`. Every page has the top-left diamond "Main menu" button (`#home` = menu with tiles).
 Canvas pages (infinite, pan/zoom, `canvas.js` Viewport engine): **Timeline** (`timeline.js`, `canvas.css`) and **Map** (`map.js`).
 They register in `window.PAGE_HOOKS` (`page, mount, unmount, refresh, canvas`) and `app.js` renders them. Script order: canvas.js, timeline.js, map.js, app.js.
 Timeline: events (`timeline_events`: sort_order = place on the line, lift = signed px above(+)/below(-) the line, color blue|red|yellow, chapter_id = episode).
