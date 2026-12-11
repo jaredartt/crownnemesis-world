@@ -106,3 +106,7 @@ but Miah just died). Offer help structuring the lore: his is thin, so propose st
 ## Privacy: Jared does not care (Dec 2026)
 The site is only for Jared and he does not mind if anyone sees it. Everything is shown: set `is_public = true` on every new note
 (decisions, spoilers, to-dos, meta). No need to hide spoilers such as Roy's role. Also keep replies SHORT (about half a phone screen, no long bullet lists).
+
+## Dark mode and timeline tools
+- Dark mode follows the device (`prefers-color-scheme`). All colours go through CSS variables in `style.css` (`--bg`, `--ink`, `--soft`, `--line`, `--glass`, `--dot`…); the dark values are in the `@media (prefers-color-scheme:dark)` block at the end of `style.css`. Never hard-code `#fff`/`#000` for surfaces or text (only white text on coloured labels, and `#000` inside CSS masks).
+- The timeline has no select/hand tool buttons any more: it is always in select mode. Mouse: drag on empty space = marquee, wheel/space+drag/middle-drag = pan. Touch: one finger pans, pinch zooms, tapping events adds to the selection once one is selected.

@@ -25,7 +25,6 @@ const epLabel = (id) => {
 
 /* ---------- page ---------- */
 function timelinePage() {
-  const tool = (t, icon, label) => cvBtn(icon, label, `data-tool="${t}"`);
   return `<section class="cv" id="cv" aria-label="Timeline">
     <div class="cv-grid" id="cv-grid"></div><div class="cv-rail" id="cv-rail"></div>
     <div class="cv-world" id="cv-world"></div>
@@ -33,14 +32,13 @@ function timelinePage() {
     <div class="cv-empty" id="cv-empty" hidden>${isAdmin ? "Right-click (or press and hold) to create your first event." : "No events yet."}</div>
     <div class="cv-menu cv-ui" id="cv-menu" hidden></div>
     <div class="cv-sel cv-ui" id="cv-sel" hidden></div>
-    <div class="cv-tools cv-ui" id="cv-tools">${tool("select", "pointer", "Select")}${tool("pan", "hand-grab", "Move around")}<i class="sep"></i>${cvBtn("zoom-out", "Zoom out", 'data-z="-1"')}${cvBtn("zoom-in", "Zoom in", 'data-z="1"')}${cvBtn("focus-2", "Show everything", "data-fit")}${isAdmin ? `<i class="sep"></i>${cvBtn("plus", "New event", "data-add")}` : ""}</div>
+    <div class="cv-tools cv-ui" id="cv-tools">${cvBtn("zoom-out", "Zoom out", 'data-z="-1"')}${cvBtn("zoom-in", "Zoom in", 'data-z="1"')}${cvBtn("focus-2", "Show everything", "data-fit")}${isAdmin ? `<i class="sep"></i>${cvBtn("plus", "New event", "data-add")}` : ""}</div>
   </section>`;
 }
 
 function tlMount() {
   TL.orient = innerWidth < 760 ? "v" : "h";
   TL.sel.clear(); TL.nodes.clear(); TL.frames.clear(); TL.meas.clear(); TL.drag = TL.press = TL.hdr = TL.marq = null; TL.booted = false;
-  TL.tool = matchMedia("(pointer:coarse)").matches ? "pan" : "select";
   const el = $("#cv");
   el.classList.toggle("v", tlV());
   TL.vp = new Viewport(el, $("#cv-world"), { min: 0.3, max: 2.2, onChange: tlOnView, onPinch: () => { TL.press = TL.hdr = TL.marq = null; if (TL.drag) { TL.drag = null; tlRender(); } } });
@@ -53,7 +51,6 @@ function tlMount() {
   window.addEventListener("pointercancel", tlUp);
   window.addEventListener("keydown", tlKey);
   window.addEventListener("resize", tlResize);
-  tlToolUI();
   (document.fonts?.ready || Promise.resolve()).then(() => {
     if (!$("#cv")) return;
     tlRender(true);
@@ -297,11 +294,6 @@ function tlSelUI() {
   bar.hidden = false;
   requestAnimationFrame(() => bar.classList.add("on"));
 }
-function tlToolUI() {
-  const el = $("#cv"); if (!el) return;
-  el.classList.toggle("tool-pan", TL.tool === "pan");
-  el.querySelectorAll("[data-tool]").forEach((b) => b.classList.toggle("on", b.dataset.tool === TL.tool));
-}
 
 /* ---------- pointer ---------- */
 const tlPointerWorld = (e) => TL.vp.toWorld(e.clientX, e.clientY);
@@ -314,7 +306,7 @@ function tlDown(e) {
   if (vp.pinching) return; // two fingers: pinch
   if (hit) {
     const id = Number(hit.dataset.ev);
-    TL.press = { kind: "ev", id, sx: e.clientX, sy: e.clientY, pid: e.pointerId, moved: false, multi: e.shiftKey || e.ctrlKey || e.metaKey, pointer: e.pointerType };
+    TL.press = { kind: "ev", id, sx: e.clientX, sy: e.clientY, pid: e.pointerId, moved: false, multi: e.shiftKey || e.ctrlKey || e.metaKey || (e.pointerType !== "mouse" && TL.sel.size > 0), pointer: e.pointerType };
     return;
   }
   if (frh && !e.target.closest("[data-tog]")) {
@@ -325,7 +317,7 @@ function tlDown(e) {
   }
   if (e.target.closest("[data-tog]")) return;
   if (e.button === 2) return;
-  const panning = e.button === 1 || TL.tool === "pan" || TL.space || e.pointerType !== "mouse";
+  const panning = e.button === 1 || TL.space || e.pointerType !== "mouse";
   if (panning) {
     vp.beginPan(e);
     TL.press = { kind: "bg", sx: e.clientX, sy: e.clientY, moved: false, pid: e.pointerId, pointer: e.pointerType };
@@ -370,8 +362,6 @@ function tlUp(e) {
 function tlClick(e) {
   const tog = e.target.closest("[data-tog]");
   if (tog) { tlToggle(Number(tog.dataset.tog)); return; }
-  const t = e.target.closest("[data-tool]");
-  if (t) { TL.tool = t.dataset.tool; tlToolUI(); return; }
   const z = e.target.closest("[data-z]");
   if (z) { const r = TL.vp.rect(); TL.vp.stop(); const k = TL.vp.k * (Number(z.dataset.z) > 0 ? 1.25 : 0.8); TL.vp.zoomAt(r.left + r.width / 2, r.top + r.height / 2, clamp(k, TL.vp.min, TL.vp.max) / TL.vp.k); return; }
   if (e.target.closest("[data-fit]")) { tlFit(); return; }
