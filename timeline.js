@@ -3,7 +3,7 @@
 // Desktop: the line runs left to right. Phone: it runs top to bottom.
 const TL = { vp: null, orient: "h", sel: new Set(), tool: "select", press: null, drag: null, hdr: null, marq: null, L: null, meas: new Map(), nodes: new Map(), frames: new Map(), booted: false, hold: 0 };
 TL.collapsed = new Set(JSON.parse(localStorage.getItem("cn_collapsed") || "[]"));
-const COLORS = { blue: "Calm", red: "Something big happens", yellow: "Something ends" };
+const COLORS = { blue: "Calm", red: "Tension", yellow: "Uncertainty" };
 
 const tlV = () => TL.orient === "v";
 const TL_COL = 36;      // phone: distance from the line to the labels
