@@ -953,7 +953,9 @@ window.addEventListener("hashchange", route);
 
 (async () => {
   try {
+    const hadSession = !!session;
     await accessToken();
+    if (hadSession && !session) setTimeout(() => toast("Your sign-in expired. Sign in again (top-right) to edit.", true), 1200);
     await Promise.all([load(), checkAdmin()]);
     if (isAdmin) await load(); // reload with the admin token so private notes are included
     setAcct(); $("#back").hidden = navStack.length < 2; route();

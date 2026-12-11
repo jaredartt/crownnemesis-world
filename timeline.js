@@ -220,13 +220,13 @@ function tlRender() {
     const side = p.side, abs = p.abs;
     if (id !== dragId) {
       const mid = tlXY(p.a, side * (abs + p.thick / 2));
-      n.lab.style.transform = `translate(${mid.x - lw / 2}px,${mid.y - lh / 2}px)`;
+      n.lab.style.transform = `translate(${Math.round(mid.x - lw / 2)}px,${Math.round(mid.y - lh / 2)}px)`;
     }
     const edge = tlXY(p.a, side * abs);
     const rot = V ? (side > 0 ? -90 : 90) : (side > 0 ? 0 : 180);
-    n.arm.style.transform = `translate(${edge.x - 20}px,${edge.y}px) rotate(${rot}deg)`; n.arm.style.height = `${abs}px`;
+    n.arm.style.transform = `translate(${Math.round(edge.x - 20)}px,${Math.round(edge.y)}px) rotate(${rot}deg)`; n.arm.style.height = `${Math.round(abs)}px`;
     const mk = tlXY(p.a, 0);
-    n.mk.style.transform = `translate(${mk.x - 8}px,${mk.y - 12}px)`;
+    n.mk.style.transform = `translate(${Math.round(mk.x - 8)}px,${Math.round(mk.y - 12)}px)`;
   }
   tlFrames(L);
   const empty = $("#cv-empty"); if (empty) empty.hidden = D.events.length > 0;
@@ -344,7 +344,7 @@ function tlMove(e) {
   if (p.kind === "bg") { if (Math.hypot(dx, dy) > 6) { p.moved = true; clearTimeout(TL.hold); } return; }
   if (p.kind === "marq") return tlMarquee(e);
   if (!p.moved && Math.hypot(dx, dy) < (p.pointer === "touch" ? 9 : 5)) return;
-  if (!isAdmin) { p.moved = true; return; }
+  if (!isAdmin) { if (!p.moved) toast(session ? "This account can't edit yet." : "Sign in (top-right) to move events.", true); p.moved = true; return; }
   p.moved = true;
   if (p.kind === "hdr") return tlHdrMove(e);
   if (p.kind === "ev") tlEvMove(e);
