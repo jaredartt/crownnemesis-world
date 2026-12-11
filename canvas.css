@@ -14,6 +14,7 @@
 .evg{--c:var(--blue);--d:var(--blue-d)}
 .evg[data-c="red"]{--c:var(--red);--d:var(--red-d)}
 .evg[data-c="yellow"]{--c:var(--gold);--d:var(--gold-d)}
+.evg[data-c="green"]{--c:var(--green);--d:var(--green-d)}
 .ev-lab,.ev-arm,.ev-mk,.fr{position:absolute;left:0;top:0}
 .ev-lab{z-index:4;display:flex;align-items:center;justify-content:center;height:57px;padding:0 21px;background:var(--c);color:#fff;font:500 22px/1 var(--display);letter-spacing:.03em;white-space:nowrap;cursor:grab;transition:transform .7s var(--e),opacity .5s var(--e),box-shadow .35s var(--e),filter .25s;will-change:transform}
 .ev-lab:hover{filter:brightness(1.18)}
@@ -203,13 +204,15 @@ button.mm{font-family:var(--display)}
 .s-frame:hover{border-color:var(--violet);box-shadow:0 24px 50px -34px rgba(56,55,100,.55)}
 .s-frame header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .s-no{font:500 15px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.s-body p{margin:0 0 .8em;line-height:1.75;font-size:17px}
-.s-body p:last-child{margin-bottom:0}
-.s-do{color:var(--grey)}
+.s-body p{margin:0;line-height:1.75;font-size:17px}
+.s-do + .s-do,.s-say + .s-say{margin-top:.45em}
+.s-do + .s-say,.s-say + .s-do{margin-top:1.5em}
+.s-do{color:#000}
 .s-say{color:#000;border-left:2px solid var(--blue-d);padding-left:14px}
-.tone{color:var(--grey);font-style:italic}
-.who-link{display:inline;padding:0;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:currentColor;text-decoration-style:dotted;text-underline-offset:4px;transition:text-decoration-color .25s,opacity .25s}
-.who-link:hover{text-decoration-style:solid;opacity:.75}
+.tone{color:var(--grey);font-style:normal}
+.s-say .who-link{color:var(--blue-d)}
+.who-link{display:inline;padding:0;color:inherit;font:inherit;text-decoration:none;cursor:pointer;transition:opacity .25s}
+.who-link:hover{opacity:.65}
 .s-edit{display:grid;gap:12px;margin-top:0}
 .s-edit textarea{min-height:170px;resize:vertical;font-size:16px;line-height:1.7}
 .s-hint{font-size:13px;color:var(--muted)}

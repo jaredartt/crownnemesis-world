@@ -153,7 +153,7 @@ function home() {
   const big = [
     ["map", "Map", "map-2", "blue", "The world, country by country"],
     ["timeline", "Timeline", "timeline", "red", plural(D.events.length, "event", "events")],
-    ["episodes", "Episodes", "script", "blue", plural(D.chapters.length, "episode", "episodes")],
+    ["episodes", "Episodes", "script", "green", plural(D.chapters.length, "episode", "episodes")],
     ["characters", "Characters", "users", "yellow", plural(D.characters.length, "character", "characters")],
   ];
   const bigHtml = big.map(([k, n, icon, c, sub], i) => `<a class="mm-tile evg" data-c="${c}" href="#${k}" style="--i:${i}"><span class="mm-arm"></span><span class="mm-lab">${ic(icon)}<b>${n}</b></span><small>${sub}</small></a>`).join("");
