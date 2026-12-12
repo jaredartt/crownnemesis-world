@@ -6,6 +6,7 @@
     "id": 1,
     "kind": "friend",
     "since": null,
+    "since_chapter_id": null,
     "to_id": 1,
     "updated_at": "2026-12-09T18:35:52.482779+00:00"
   },
@@ -16,6 +17,7 @@
     "id": 2,
     "kind": "friend",
     "since": null,
+    "since_chapter_id": null,
     "to_id": 4,
     "updated_at": "2026-12-09T18:35:52.482779+00:00"
   },
@@ -26,6 +28,7 @@
     "id": 3,
     "kind": "enemy",
     "since": null,
+    "since_chapter_id": null,
     "to_id": 1,
     "updated_at": "2026-12-09T18:35:52.482779+00:00"
   },
@@ -36,6 +39,7 @@
     "id": 4,
     "kind": "serves",
     "since": null,
+    "since_chapter_id": null,
     "to_id": 9,
     "updated_at": "2026-12-09T18:35:52.482779+00:00"
   },
@@ -46,6 +50,7 @@
     "id": 5,
     "kind": "past-life",
     "since": null,
+    "since_chapter_id": null,
     "to_id": 9,
     "updated_at": "2026-12-09T18:35:52.482779+00:00"
   },
@@ -56,6 +61,7 @@
     "id": 6,
     "kind": "past-life",
     "since": null,
+    "since_chapter_id": null,
     "to_id": 7,
     "updated_at": "2026-12-09T18:35:52.482779+00:00"
   }

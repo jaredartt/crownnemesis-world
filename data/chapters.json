@@ -1,1 +1,17 @@
-[]
+[
+  {
+    "cover_url": null,
+    "created_at": "2026-12-11T23:59:12.675761+00:00",
+    "frame_h": 0,
+    "id": 1,
+    "location_id": null,
+    "notes": null,
+    "number": 1,
+    "published_url": null,
+    "season": 1,
+    "status": "planned",
+    "summary": null,
+    "title": "Episode 1",
+    "updated_at": "2026-12-11T23:59:42.186603+00:00"
+  }
+]

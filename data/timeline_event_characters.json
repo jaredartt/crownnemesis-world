@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "character_id": 1,
+    "event_id": 7
+  },
+  {
+    "character_id": 1,
+    "event_id": 8
+  },
+  {
+    "character_id": 26,
+    "event_id": 8
+  }
+]
