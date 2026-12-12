@@ -372,3 +372,4 @@ button.place-chip:hover{background:var(--hover);color:var(--ink)}
 .s-ed .place-chip{cursor:text}
 .s-ed .place-chip .br{font-size:0}
 .s-ed .place-chip.on .br{font-size:inherit;opacity:.5}
+.s-ed .colon{font-size:0}

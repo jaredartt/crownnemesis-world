@@ -395,7 +395,9 @@ function scriptInline(text, say, mode, ch) {
     }
     return out + esc(t.slice(last));
   };
-  const cut = say ? text.indexOf(":") : Infinity; // names only count before this position in dialogue
+  // the first ":" (outside (tone) and [place]) ends the speaker. It is not shown: the chip already says who speaks.
+  const cut = say ? text.replace(/\([^)]*\)|\[[^\]]*\]/g, (m) => " ".repeat(m.length)).indexOf(":") : -1;
+  const colon = edit ? `<span class="colon">:</span>` : "";
   let pos = 0, html = "";
   for (const part of text.split(/(\([^)]*\)|\[[^\]]*\])/)) {
     const at = pos; pos += part.length;
@@ -404,10 +406,10 @@ function scriptInline(text, say, mode, ch) {
       const inner = part.slice(1, -1), loc = placeByName(inner);
       html += edit ? `<span class="place-chip${loc ? "" : " nolink"}"><span class="br">[</span>${esc(inner)}<span class="br">]</span></span>`
         : loc ? `<button class="place-chip" type="button" data-place="${loc.id}" data-ep="${ch || ""}">${esc(inner)}</button>` : `<span class="place-chip nolink">${esc(inner)}</span>`;
-    } else if (!say) html += names(part);
-    else if (at >= cut) html += esc(part);
+    } else if (cut < 0) html += say ? esc(part) : names(part);
+    else if (at > cut) html += esc(part);
     else if (at + part.length <= cut) html += names(part);
-    else html += names(part.slice(0, cut - at)) + esc(part.slice(cut - at));
+    else html += names(part.slice(0, cut - at)) + colon + esc(part.slice(cut - at + 1));
   }
   return html;
 }
