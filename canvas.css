@@ -358,5 +358,5 @@ body:has(.cv-sel.on:not(.slim)) #toast{bottom:auto;top:calc(var(--bar) + 8px);tr
 body:has(.cv-sel.on:not(.slim)) #toast.show{transform:translate(-50%,0)}
 #toast svg,#toast .ti{width:1.2em;height:1.2em}
 
-:root{--ink-hover:#3b3a46}
-@media (prefers-color-scheme:dark){:root{--ink-hover:#ffffff}}
+:root{--ink-hover:#383764}
+@media (prefers-color-scheme:dark){:root{--ink-hover:#b5a7ff}}
