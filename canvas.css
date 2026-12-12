@@ -26,8 +26,8 @@
 @keyframes ev-in{from{opacity:0}to{opacity:1}}
 .evg.hid .ev-lab,.evg.hid .ev-mk,.evg.hid .ev-arm{opacity:0;pointer-events:none}
 .evg.sel .ev-lab{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--d)}
-.evg.dragging .ev-lab{transition:box-shadow .35s var(--e),filter .25s;z-index:30;cursor:grabbing;box-shadow:0 22px 40px -18px rgba(0,0,0,.5),0 0 0 3px var(--bg),0 0 0 5px var(--d)}
-.evg.dragging .ev-mk{transform-origin:center;filter:drop-shadow(0 0 6px var(--d))}
+.evg.dragging .ev-lab{transition:box-shadow .35s var(--e),filter .25s;z-index:30;cursor:grabbing;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--d)}
+.evg.dragging .ev-mk{transform-origin:center}
 .cv.v .ev-lab{width:156px;height:auto;min-height:44px;padding:10px 14px;font-size:15px;line-height:1.25;white-space:normal;text-align:center}
 
 /* episode frames */
@@ -280,7 +280,7 @@ button.mm{font-family:var(--display)}
 .cat:has(input:focus-visible){outline:3px solid var(--violet);outline-offset:2px}
 
 .ev-lab{transition:transform .7s var(--e),opacity .5s var(--e),box-shadow .35s var(--e),filter .25s,scale .45s var(--e),background-color .35s var(--e)}
-.evg.dragging .ev-lab{scale:1.04;transition:box-shadow .35s var(--e),filter .25s,scale .45s var(--e),background-color .35s var(--e)}
+.evg.dragging .ev-lab{transition:box-shadow .35s var(--e),filter .25s,background-color .35s var(--e)}
 .on-home #back{display:none}
 
 .evg.dragging .ev-arm,.evg.dragging .ev-mk{transition:none}
