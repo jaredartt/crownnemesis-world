@@ -350,6 +350,8 @@ dialog:focus,dialog:focus-visible{outline:none}
 .cf p{color:var(--muted);line-height:1.6}
 .cf-act{display:flex;justify-content:flex-end;gap:10px;margin-top:26px}
 .cf-act .btn{flex:1 1 0;padding:14px 16px}
+.cf-list{display:grid;gap:8px;margin-top:22px}
+.cf-list .btn{justify-content:flex-start;padding:14px 16px;width:100%}
 .btn.cf-yes{background:var(--red);color:#fff}
 .btn.cf-yes:hover{background:#7a2f30;color:#fff}
 @media (prefers-reduced-motion:reduce){#confirm[open]{animation:none}}

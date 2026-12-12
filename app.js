@@ -140,6 +140,21 @@ function askConfirm({ title, text = "", ok = "Delete", icon = "trash" }) {
   });
 }
 
+// A dialog with one button per option; resolves to the chosen value, or null when cancelled.
+function askChoice({ title, text = "", options }) {
+  return new Promise((resolve) => {
+    let d = $("#confirm");
+    if (!d) { d = document.createElement("dialog"); d.id = "confirm"; d.setAttribute("aria-labelledby", "cf-title"); document.body.appendChild(d); }
+    d.innerHTML = `<div class="cf"><h2 id="cf-title">${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ""}<div class="cf-list">${options.map((o, i) => `<button class="btn" type="button" data-opt="${i}">${o.icon ? ic(o.icon) : ""}<span>${esc(o.label)}</span></button>`).join("")}</div><div class="cf-act"><button class="btn" type="button" data-no>Cancel</button></div></div>`;
+    let done = false;
+    const end = (v) => { if (done) return; done = true; d.removeEventListener("click", onClick); d.removeEventListener("close", onClose); if (d.open) d.close(); resolve(v); };
+    const onClick = (e) => { const b = e.target.closest("[data-opt]"); if (b) end(options[Number(b.dataset.opt)].value); else if (e.target.closest("[data-no]") || e.target === d) end(null); };
+    const onClose = () => end(null);
+    d.addEventListener("click", onClick); d.addEventListener("close", onClose);
+    d.showModal();
+  });
+}
+
 /* ===================== Building blocks ===================== */
 const KIND_TONE = {
   god: ["var(--ink)", "#fff"],
@@ -526,7 +541,7 @@ function episodes() {
     const frs = D.frames.filter((f) => f.chapter_id === ch.id);
     return `<div class="wrap view-in"><header class="page-head"><div><h1 class="page-title">${esc(epLabel(ch.id))}</h1><p class="count">${plural(frs.length, "frame", "frames")}</p></div></header>
       ${lab("From the timeline")}
-      <div class="ev-tags">${evs.map(evTag).join("") || `<span class="muted">No events in this episode yet.</span>`}</div>
+      <div class="ev-tags">${evs.map(evTag).join("") || `<span class="muted">No events linked to this episode.</span>`}</div>
       <div class="s-frames">${frs.map(frameCard).join("")}</div>
       ${isAdmin ? `<div class="s-add" id="s-add"><button class="btn primary" type="button" data-frame-add="${ch.id}">${ic("plus")} Add frame</button></div>` : frs.length ? "" : `<p class="muted" style="margin-top:32px">Nothing written yet.</p>`}</div>`;
   }

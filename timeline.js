@@ -22,6 +22,8 @@ const tlOrdered = () => D.events.slice().sort((p, q) => Number(p.sort_order) - N
 function episodeRanks() {
   const r = new Map(); let n = 0;
   for (const e of tlOrdered()) if (e.chapter_id && D.chap[e.chapter_id] && !r.has(e.chapter_id)) r.set(e.chapter_id, ++n);
+  // episodes whose events were taken off the timeline keep existing in Episodes: they simply count after the ones on the line
+  for (const c of D.chapters.filter((c) => !r.has(c.id)).sort((p, q) => p.number - q.number || p.id - q.id)) r.set(c.id, ++n);
   return r;
 }
 const episodeRank = (id) => episodeRanks().get(id) ?? D.chap[id]?.number ?? "?";
@@ -688,24 +690,39 @@ async function tlMakeEpisode() {
   const s = tlSelected().sort((a, b) => Number(a.sort_order) - Number(b.sort_order));
   const before = tlSnap();
   try {
-    const n = D.chapters.reduce((m, c) => (c.season === 1 ? Math.max(m, c.number) : m), 0) + 1;
-    const ch = await db.insert("chapters", { season: 1, number: n + 1000, title: `Episode ${n}`, status: "planned" });
-    D.chapters.push(ch); D.chap[ch.id] = ch;
+    // episodes that are not on the timeline (any more) can be linked again instead of making a new one
+    const free = D.chapters.filter((c) => !D.events.some((e) => e.chapter_id === c.id)).sort((p, q) => epRank(p.id) - epRank(q.id));
+    let ch = null;
+    if (free.length) {
+      const pick = await askChoice({ title: "Create episode", text: "Link these events to an episode that already exists, or make a new one.", options: [...free.map((c) => ({ value: c.id, label: epLabel(c.id) })), { value: "new", label: "New episode", icon: "plus" }] });
+      if (pick == null) return;
+      if (pick !== "new") ch = D.chap[pick];
+    }
+    if (!ch) {
+      const n = D.chapters.reduce((m, c) => (c.season === 1 ? Math.max(m, c.number) : m), 0) + 1;
+      ch = await db.insert("chapters", { season: 1, number: n + 1000, title: `Episode ${n}`, status: "planned" });
+      D.chapters.push(ch); D.chap[ch.id] = ch;
+    }
     await api(`/rest/v1/timeline_events?id=in.(${s.map((e) => e.id).join(",")})`, { method: "PATCH", body: { chapter_id: ch.id } });
     s.forEach((e) => (e.chapter_id = ch.id));
     TL.sel.clear(); tlRender();
     await tlTidyEpisodes();
     await tlCommit("Create episode", before);
-    toast("Episode created");
+    toast(ch.status === "planned" && !D.frames?.some((f) => f.chapter_id === ch.id) ? "Episode created" : "Events linked to the episode");
   } catch (err) { toast(err.message, true); await refresh(); }
 }
 async function tlDeleteEpisode(ep) {
-  if (!(await askConfirm({ title: `Delete ${epLabel(ep).split(" · ")[0]}?`, text: "Its events stay on the timeline. Its script frames are deleted. You can bring it back with Undo (top right)." }))) return;
+  const name = epLabel(ep).split(" · ")[0];
+  if (!(await askConfirm({ title: `Remove ${name} from the timeline?`, text: `Its events stay on the timeline, and ${name} with its script stays in Episodes. Only the link between them is removed. You can undo it (top right).`, ok: "Remove", icon: "unlink" }))) return;
   const before = tlSnap();
+  const ids = D.events.filter((e) => e.chapter_id === ep).map((e) => e.id);
   D.events.forEach((e) => { if (e.chapter_id === ep) e.chapter_id = null; });
-  D.chapters = D.chapters.filter((c) => c.id !== ep); delete D.chap[ep]; TL.collapsed.delete(ep);
+  TL.collapsed.delete(ep);
   tlRender();
-  try { await db.remove("chapters", ep); await tlTidyEpisodes(); await tlCommit("Delete episode", before); toast("Episode deleted. Its events are still there."); } catch (err) { toast(err.message, true); await refresh(); }
+  try {
+    if (ids.length) await api(`/rest/v1/timeline_events?id=in.(${ids.join(",")})`, { method: "PATCH", body: { chapter_id: null } });
+    await tlTidyEpisodes(); await tlCommit("Remove episode from timeline", before); toast(`${name} removed from the timeline. Its script is still in Episodes.`);
+  } catch (err) { toast(err.message, true); await refresh(); }
 }
 // Keeps episode numbers equal to their place on the line, and drops episodes that ended up empty and unwritten.
 let tidying = false;
