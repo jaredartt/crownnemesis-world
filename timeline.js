@@ -318,6 +318,11 @@ function tlCanMakeEpisode() {
 }
 // a colour swatch shows as chosen when every selected event has that colour
 const tlColorOn = (c) => { const s = tlSelected(); return s.length > 0 && s.every((e) => e.color === c); };
+// Only rebuild the selection bar when its content really changed, so picking a colour doesn't reload the photos or drop the hover.
+function tlBarHTML(bar, html) {
+  if (bar._html !== html) { bar._html = html; bar.innerHTML = html; }
+  bar.querySelectorAll(".sw").forEach((b) => b.classList.toggle("on", tlColorOn(b.dataset.color)));
+}
 function tlSelUI() {
   const bar = $("#cv-sel"); if (!bar) return;
   const s = tlSelected();
@@ -325,7 +330,7 @@ function tlSelUI() {
   const one = s.length === 1 ? s[0] : null, touch = matchMedia("(pointer:coarse)").matches;
   const chars = one ? D.ecc.filter((x) => x.event_id === one.id).map((x) => D.char[x.character_id]).filter(Boolean) : [];
   const where = one?.location_id ? D.loc[one.location_id] : null;
-  const dots = isAdmin ? ["blue", "red", "yellow"].map((c) => `<button class="sw sw-${c}${tlColorOn(c) ? " on" : ""}" type="button" data-color="${c}" aria-label="${COLORS[c]}" title="${COLORS[c]}"></button>`).join("") : "";
+  const dots = isAdmin ? ["blue", "red", "yellow"].map((c) => `<button class="sw sw-${c}" type="button" data-color="${c}" aria-label="${COLORS[c]}" title="${COLORS[c]}"></button>`).join("") : "";
   const info = one
     ? `<div class="sb-info"><h3>${esc(one.title)}</h3>${one.description ? `<p>${esc(one.description)}</p>` : ""}${where || chars.length ? `<div class="people">${where ? `<button class="tag tag-link" type="button" data-goto-map="${where.id}" data-ep="${one.chapter_id || ""}" title="Show on the map">${ic("map-pin")}${esc(where.name)}</button>` : ""}${chars.map((c) => open(c.slug, `${dot(c)}<span>${esc(c.name)}</span>`, "person")).join("")}</div>` : ""}${touch && !tlV() ? `<p class="sb-hint">Tap another event to select several.</p>` : ""}</div>`
     : `<div class="sb-info"><h3>${s.length} events selected</h3>${touch && !tlV() ? `<p>Tap an event to add it or remove it.</p>` : ""}</div>`;
@@ -335,10 +340,10 @@ function tlSelUI() {
     const hint = one ? "Tap another event to select several" : "Tap an event to add or remove it";
     const quick = isAdmin ? `${tlCanMakeEpisode() ? `<button class="cv-btn" type="button" data-sb="episode" aria-label="Create episode" title="Create episode">${ic("folder-plus")}</button>` : ""}<button class="cv-btn" type="button" data-sb="delete" aria-label="Delete" title="Delete">${ic("trash")}</button>` : "";
     bar.classList.add("slim"); bar.classList.toggle("open", !!TL.sbOpen);
-    bar.innerHTML = `<div class="sb-row"><button class="sb-t" type="button" data-sb="more"><b>${one ? esc(one.title) : `${s.length} events selected`}</b><small>${hint}</small></button>${quick}${isAdmin && one ? `<button class="cv-btn" type="button" data-sb="edit" aria-label="Edit" title="Edit">${ic("pencil")}</button>` : ""}<button class="cv-btn close" type="button" data-sb="clear" aria-label="Clear selection">${ic("x")}</button></div>${TL.sbOpen ? `<div class="sb-full">${info}${acts}</div>` : ""}`;
+    tlBarHTML(bar, `<div class="sb-row"><button class="sb-t" type="button" data-sb="more"><b>${one ? esc(one.title) : `${s.length} events selected`}</b><small>${hint}</small></button>${quick}${isAdmin && one ? `<button class="cv-btn" type="button" data-sb="edit" aria-label="Edit" title="Edit">${ic("pencil")}</button>` : ""}<button class="cv-btn close" type="button" data-sb="clear" aria-label="Clear selection">${ic("x")}</button></div>${TL.sbOpen ? `<div class="sb-full">${info}${acts}</div>` : ""}`);
   } else {
     bar.classList.remove("slim");
-    bar.innerHTML = `${info}${acts}<button class="cv-btn close" type="button" data-sb="clear" aria-label="Clear selection">${ic("x")}</button>`;
+    tlBarHTML(bar, `${info}${acts}<button class="cv-btn close" type="button" data-sb="clear" aria-label="Clear selection">${ic("x")}</button>`);
   }
   bar.hidden = false;
   requestAnimationFrame(() => bar.classList.add("on"));
@@ -600,7 +605,7 @@ function showMenu(x, y, kind, ep) {
   if (kind === "bg") html = row("new", "plus", "Create event here");
   if (kind === "ev") {
     const one = TL.sel.size === 1;
-    html = `${one ? row("edit", "pencil", "Edit event") : ""}${tlCanMakeEpisode() ? row("episode", "folder-plus", "Create episode") : ""}<div class="mi-colors">${["blue", "red", "yellow"].map((c) => `<button class="sw sw-${c}${tlColorOn(c) ? " on" : ""}" type="button" data-color="${c}" aria-label="${COLORS[c]}" title="${COLORS[c]}"></button>`).join("")}</div>${row("delete", "trash", `Delete ${TL.sel.size > 1 ? TL.sel.size + " events" : "event"}`, "danger")}`;
+    html = `${one ? row("edit", "pencil", "Edit event") : ""}${tlCanMakeEpisode() ? row("episode", "folder-plus", "Create episode") : ""}<div class="mi-colors">${["blue", "red", "yellow"].map((c) => `<button class="sw sw-${c}" type="button" data-color="${c}" aria-label="${COLORS[c]}" title="${COLORS[c]}"></button>`).join("")}</div>${row("delete", "trash", `Delete ${TL.sel.size > 1 ? TL.sel.size + " events" : "event"}`, "danger")}`;
   }
   if (kind === "fr") {
     TL.menuEp = ep;

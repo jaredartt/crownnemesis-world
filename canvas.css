@@ -15,12 +15,12 @@
 .evg[data-c="yellow"]{--c:var(--gold);--d:var(--gold-d)}
 .evg[data-c="green"]{--c:var(--green);--d:var(--green-d)}
 .ev-lab,.ev-arm,.ev-mk,.fr{position:absolute;left:0;top:0}
-.ev-lab{z-index:4;display:flex;align-items:center;justify-content:center;height:57px;padding:0 21px;background:var(--c);color:#fff;font:500 22px/1 var(--display);letter-spacing:.03em;white-space:nowrap;cursor:grab;transition:transform .7s var(--e),opacity .5s var(--e),box-shadow .35s var(--e),filter .25s;will-change:transform}
+.ev-lab{z-index:4;display:flex;align-items:center;justify-content:center;height:57px;padding:0 21px;background:var(--c);color:#fff;font:500 22px/1 var(--display);letter-spacing:.03em;white-space:nowrap;cursor:grab;transition:transform .7s var(--e),opacity .5s var(--e),box-shadow .35s var(--e),filter .25s,background-color .35s var(--e);will-change:transform}
 .ev-lab:hover{filter:brightness(1.18)}
 .ev-arm{z-index:2;width:40px;transform-origin:20px 0;transition:transform .7s var(--e),height .7s var(--e),opacity .5s var(--e);pointer-events:none}
-.ev-arm::before{content:"";position:absolute;left:0;top:-1px;width:40px;height:21px;background:var(--c);-webkit-mask:radial-gradient(circle at 0 100%,transparent 19.5px,#000 20px),radial-gradient(circle at 100% 100%,transparent 19.5px,#000 20px);-webkit-mask-composite:source-in;mask:radial-gradient(circle at 0 100%,transparent 19.5px,#000 20px),radial-gradient(circle at 100% 100%,transparent 19.5px,#000 20px);mask-composite:intersect}
-.ev-arm{background:linear-gradient(var(--c),var(--c)) 19px 10px/2px calc(100% - 10px) no-repeat}
-.ev-mk{z-index:5;width:16px;height:24px;background:var(--d);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);cursor:pointer;transition:transform .7s var(--e),opacity .5s var(--e)}
+.ev-arm::before{content:"";position:absolute;left:0;top:-1px;width:40px;height:21px;background:var(--c);-webkit-mask:radial-gradient(circle at 0 100%,transparent 19.5px,#000 20px),radial-gradient(circle at 100% 100%,transparent 19.5px,#000 20px);-webkit-mask-composite:source-in;mask:radial-gradient(circle at 0 100%,transparent 19.5px,#000 20px),radial-gradient(circle at 100% 100%,transparent 19.5px,#000 20px);mask-composite:intersect;transition:background-color .35s var(--e)}
+.ev-arm::after{content:"";position:absolute;left:19px;top:10px;bottom:0;width:2px;background:var(--c);transition:background-color .35s var(--e)}
+.ev-mk{z-index:5;width:16px;height:24px;background:var(--d);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);cursor:pointer;transition:transform .7s var(--e),opacity .5s var(--e),background-color .35s var(--e)}
 .evg.fresh *{transition:none!important}
 .evg:not(.fresh) .ev-lab,.evg:not(.fresh) .ev-mk{animation:ev-in .8s var(--e) backwards}
 @keyframes ev-in{from{opacity:0}to{opacity:1}}
@@ -276,8 +276,8 @@ button.mm{font-family:var(--display)}
 .cat:has(input:checked) i{transform:scale(1.2)}
 .cat:has(input:focus-visible){outline:3px solid var(--violet);outline-offset:2px}
 
-.ev-lab{transition:transform .7s var(--e),opacity .5s var(--e),box-shadow .35s var(--e),filter .25s,scale .45s var(--e)}
-.evg.dragging .ev-lab{scale:1.04;transition:box-shadow .35s var(--e),filter .25s,scale .45s var(--e)}
+.ev-lab{transition:transform .7s var(--e),opacity .5s var(--e),box-shadow .35s var(--e),filter .25s,scale .45s var(--e),background-color .35s var(--e)}
+.evg.dragging .ev-lab{scale:1.04;transition:box-shadow .35s var(--e),filter .25s,scale .45s var(--e),background-color .35s var(--e)}
 .on-home #back{display:none}
 
 .evg.dragging .ev-arm,.evg.dragging .ev-mk{transition:none}
