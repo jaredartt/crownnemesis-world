@@ -104,7 +104,7 @@
 .sw{width:30px;height:30px;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line);transform:rotate(45deg) scale(.9);transition:box-shadow .2s var(--e)}
 .sw:hover{box-shadow:0 0 0 2px var(--muted);box-shadow:0 0 0 2px color-mix(in srgb,var(--ink) 35%,transparent)}
 .sw.on,.sw.on:hover{box-shadow:0 0 0 2px var(--ink)}
-.sw-blue{background:var(--blue-d)}.sw-red{background:var(--red-d)}.sw-yellow{background:var(--gold-d)}
+.sw-blue,.cv-menu .sw-blue:hover{background:var(--blue-d)}.sw-red,.cv-menu .sw-red:hover{background:var(--red-d)}.sw-yellow,.cv-menu .sw-yellow:hover{background:var(--gold-d)}
 .sb-act .sw{margin:0 6px}
 .cv-menu{position:absolute;min-width:220px;padding:6px;background:var(--bg);border:1px solid var(--line);box-shadow:0 24px 50px -22px rgba(56,55,100,.6);opacity:0;transform:scale(.94);transform-origin:0 0;transition:transform .45s var(--e),opacity .3s var(--e)}
 .cv-menu.on{opacity:1;transform:none}
@@ -113,6 +113,7 @@
 .cv-menu button.danger{color:var(--red)}
 .cv-menu button.armed{background:var(--red);color:#fff}
 .mi-colors{display:flex;gap:16px;padding:10px 16px}
+.mi-colors .sw,.sb-act .sw{flex:none;box-sizing:border-box;width:30px;min-width:30px;height:30px;min-height:30px;padding:0}
 .cv-marq{position:absolute;z-index:40;border:1px solid var(--blue);background:rgba(181,167,255,.16);pointer-events:none}
 
 /* ===== top bar (all pages): the diamond "Main menu" button from the Figma frame ===== */

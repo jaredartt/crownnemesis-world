@@ -136,6 +136,7 @@ function tlItems(over) {
   return items;
 }
 
+const bandsHit = (p, q, g) => p.bands.some((x) => q.bands.some((y) => x.s === y.s && x.c0 < y.c1 + g && y.c0 < x.c1 + g));
 function tlLayout(items) {
   const V = tlV(), GAP = V ? 16 : 22, MIN = V ? 38 : 44, HDR = 57;
   const done = [];
@@ -144,7 +145,7 @@ function tlLayout(items) {
     for (const p of done) {
       let need = (p.len + it.len) / 2;
       if (p.group !== it.group) need += GAP + p.padA + it.padB;
-      else if (p.kind === "blk" || it.kind === "blk" || p.side === it.side) need += GAP; // same side of the line: never overlap, whatever the heights
+      else if (p.kind === "blk" || it.kind === "blk" || bandsHit(p, it, GAP)) need += GAP; // events at a similar height keep a gap; one clearly above another may stack
       else need = MIN;
       a = Math.max(a, p.a + need);
     }
@@ -609,7 +610,7 @@ function showMenu(x, y, kind, ep) {
   if (kind === "bg") html = row("new", "plus", "Create event here");
   if (kind === "ev") {
     const one = TL.sel.size === 1;
-    html = `${one ? row("edit", "pencil", "Edit event") : ""}${tlCanMakeEpisode() ? row("episode", "folder-plus", "Create episode") : ""}<div class="mi-colors">${["blue", "red", "yellow"].map((c) => `<button class="sw sw-${c}" type="button" data-color="${c}" aria-label="${COLORS[c]}" title="${COLORS[c]}"></button>`).join("")}</div>${row("delete", "trash", `Delete ${TL.sel.size > 1 ? TL.sel.size + " events" : "event"}`, "danger")}`;
+    html = `${one ? row("edit", "pencil", "Edit event") : ""}${tlCanMakeEpisode() ? row("episode", "folder-plus", "Create episode") : ""}<div class="mi-colors">${["blue", "red", "yellow"].map((c) => `<button class="sw sw-${c}${tlColorOn(c) ? " on" : ""}" type="button" data-color="${c}" aria-label="${COLORS[c]}" title="${COLORS[c]}"></button>`).join("")}</div>${row("delete", "trash", `Delete ${TL.sel.size > 1 ? TL.sel.size + " events" : "event"}`, "danger")}`;
   }
   if (kind === "fr") {
     TL.menuEp = ep;
