@@ -1,7 +1,7 @@
 // Timeline: an infinite canvas of events. Events hang off a line, can be dragged anywhere (neighbours slide out of the way),
 // grouped into episodes (black frames), collapsed, resized and recoloured. Built from Jared's Figma frame "this one".
 // Desktop: the line runs left to right. Phone: it runs top to bottom.
-const TL = { vp: null, orient: "h", sel: new Set(), tool: "select", press: null, drag: null, hdr: null, marq: null, L: null, meas: new Map(), nodes: new Map(), frames: new Map(), booted: false, hold: 0 };
+const TL = { vp: null, orient: "h", sel: new Set(), tool: "select", press: null, drag: null, hdr: null, marq: null, L: null, meas: new Map(), nodes: new Map(), frames: new Map(), booted: false, hold: 0, xt: {} };
 TL.collapsed = new Set(JSON.parse(localStorage.getItem("cn_collapsed") || "[]"));
 const COLORS = { blue: "Calm", red: "Tension", yellow: "Uncertainty" };
 
@@ -11,6 +11,7 @@ const TL_COL = 56;      // phone: distance from the line to the labels
 const TL_MIN = 60;      // desktop: closest a label may sit to the line (beak + gap + diamond)
 // stem length for a label whose near edge is `d` from the line: it stops TL_GAP short of the diamond
 const tlArm = (d) => Math.max(0, Math.round(d - (tlV() ? 8 : 12) - TL_GAP));
+const TL_BANDGAP = 20; // phone: clear space between the episode band and the diamonds on the line
 const TL_BAND = 46;     // phone: width of the episode band on the left of the line
 const tlBlockC = (a) => (tlV() ? { x: 22 + 75, y: a } : tlXY(a, 0)); // where a collapsed episode sits
 const tlXY = (a, c) => (tlV() ? { x: -c, y: a } : { x: a, y: -c });
@@ -87,7 +88,7 @@ function tlOnView(vp) {
 function tlInitialView() {
   const L = TL.L, vp = TL.vp, r = vp.rect();
   const first = L && L.items.length ? L.items[0].a - L.items[0].len / 2 - (L.frames[0]?.pad || 0) : 0;
-  const k = tlV() ? 1.05 : 1, lx = 12 + (TL_BAND + 2) * k;
+  const k = tlV() ? 1.05 : 1, lx = 12 + (TL_BAND + TL_BANDGAP) * k;
   if (tlV()) vp.set(lx, 120 - first * k + 40, k);
   else vp.set(-40 - first, r.height * 0.58, k);
   if (tlV()) vp.animateTo(lx, 110 - first * k, k, 900);
@@ -96,7 +97,7 @@ function tlInitialView() {
 function tlFit() {
   const L = TL.L, vp = TL.vp; if (!L || !L.items.length) return;
   const r = vp.rect(), a0 = L.extent[0] - 120, a1 = L.extent[1] + 120;
-  if (tlV()) { const k = clamp(r.height / (a1 - a0), vp.min, 1); vp.animateTo(12 + (TL_BAND + 2) * k, -a0 * k + 20, k, 900); }
+  if (tlV()) { const k = clamp(r.height / (a1 - a0), vp.min, 1); vp.animateTo(12 + (TL_BAND + TL_BANDGAP) * k, -a0 * k + 20, k, 900); }
   else { const k = clamp(r.width / (a1 - a0), vp.min, 1); vp.animateTo(-a0 * k, r.height * 0.56, k, 900); }
 }
 
@@ -148,12 +149,15 @@ function tlLayout(items) {
   // frames: runs of items that belong to the same expanded episode
   const frames = []; let run = null;
   for (const it of done) {
-    if (it.kind === "blk") { frames.push({ key: `b${it.group}`, ep: it.group, collapsed: true, a: it.a, items: [it] }); run = null; continue; }
+    if (it.kind === "blk") { frames.push({ ep: it.group, collapsed: true, a: it.a, items: [it] }); run = null; continue; }
     if (it.group) {
       if (run && run.ep === it.group) run.items.push(it);
-      else { run = { key: `f${it.group}:${frames.length}`, ep: it.group, collapsed: false, items: [it] }; frames.push(run); }
+      else { run = { ep: it.group, collapsed: false, items: [it] }; frames.push(run); }
     } else run = null;
   }
+  // one element per episode (its first run): folding and unfolding morphs the same frame instead of swapping two
+  const seen = {};
+  for (const f of frames) { const n = seen[f.ep] || 0; seen[f.ep] = n + 1; f.key = `e${f.ep}:${n}`; }
   for (const f of frames) {
     if (f.collapsed) continue;
     f.aMin = Math.min(...f.items.map((i) => i.a - i.len / 2 - i.padB));
@@ -226,18 +230,24 @@ function tlRender() {
   TL.L = L;
   const V = tlV();
   const held = TL.drag ? new Set(TL.drag.ids) : null;
+  const seq = new Map(), cnt = new Map(); // position inside its episode: staggers the fold / unfold
+  for (const ev of tlOrdered()) if (ev.chapter_id) { const i = cnt.get(ev.chapter_id) || 0; seq.set(ev.id, Math.min(i, 7)); cnt.set(ev.chapter_id, i + 1); }
   for (const [id, n] of TL.nodes) {
     const p = L.pos.get(id);
     if (!p) continue;
+    n.g.style.setProperty("--i", seq.get(id) || 0);
     const m = TL.meas.get(id) || { w: 160, h: 48 };
     const lw = V ? 156 : m.w, lh = V ? m.h : 57;
     n.g.classList.toggle("hid", !!p.hidden);
     n.g.classList.toggle("sel", TL.sel.has(id));
     n.g.classList.toggle("dragging", !!held?.has(id));
     if (p.hidden) {
-      const c = tlBlockC(p.a), l0 = tlXY(p.a, 0);
+      // folded away: the label sits inside its episode block, its stem has no length and its diamond rests on the line.
+      // The stem keeps the rotation it will have when unfolded, so it grows out of the block instead of spinning in.
+      const c = tlBlockC(p.a), l0 = tlXY(p.a, 0), hs = V ? -1 : (Number(p.ev.lift) < 0 ? -1 : 1);
+      const hrot = V ? (hs > 0 ? -90 : 90) : (hs > 0 ? 0 : 180);
       n.lab.style.transform = `translate(${c.x - lw / 2}px,${c.y - lh / 2}px) scale(.4)`;
-      n.arm.style.transform = `translate(${l0.x - 20}px,${l0.y}px)`; n.arm.style.height = "0px";
+      n.arm.style.transform = `translate(${Math.round(c.x - 20)}px,${Math.round(c.y)}px) rotate(${hrot}deg)`; n.arm.style.height = "0px";
       n.mk.style.transform = `translate(${l0.x - 8}px,${l0.y - 12}px) scale(.4)`;
       continue;
     }
@@ -267,15 +277,15 @@ function tlFrames(L) {
     if (!n) {
       const el = document.createElement("div");
       el.className = "fr fresh";
-      el.innerHTML = `<div class="fr-b"></div><div class="fr-u"></div><div class="fr-h" data-hit data-fr="${f.ep}"><button class="fr-tog" type="button" data-tog="${f.ep}" aria-label="Collapse or expand"></button><span class="fr-t"></span></div>`;
+      el.innerHTML = `<div class="fr-b"></div><div class="fr-u"></div><div class="fr-h" data-hit data-fr="${f.ep}"><button class="fr-tog" type="button" data-tog="${f.ep}" aria-label="Collapse or expand"></button><span class="fr-tv"></span><span class="fr-t"></span></div>`;
       el.querySelector(".fr-tog").innerHTML = ic("chevron-down");
       world.insertBefore(el, world.firstChild);
-      n = { el, t: el.querySelector(".fr-t") };
+      n = { el, t: el.querySelector(".fr-t"), tv: el.querySelector(".fr-tv") };
       TL.frames.set(f.key, n);
       requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("fresh")));
     }
     const txt = epLabel(f.ep);
-    if (n.t.textContent !== txt) n.t.textContent = txt;
+    if (n.t.textContent !== txt) { n.t.textContent = txt; n.tv.textContent = txt; }
     n.el.classList.toggle("collapsed", f.collapsed);
     n.el.classList.toggle("v", V);
     n.el.classList.toggle("has-u", !f.collapsed && f.B > 0);
@@ -286,7 +296,7 @@ function tlFrames(L) {
       const w = V ? 150 : 168, h = V ? 44 : 57, c = tlBlockC(f.a);
       n.el.style.transform = `translate(${c.x - w / 2}px,${c.y - h / 2}px)`; n.el.style.width = `${w}px`; n.el.style.height = `${h}px`;
     } else if (V) {
-      n.el.style.transform = `translate(${-f.H - 2}px,${f.aMin}px)`; n.el.style.width = `${f.H + (f.B ? f.B + 4 : 0)}px`; n.el.style.height = `${f.aMax - f.aMin}px`;
+      n.el.style.transform = `translate(${-f.H - TL_BANDGAP}px,${f.aMin}px)`; n.el.style.width = `${f.H + TL_BANDGAP - 2 + (f.B ? f.B + 4 : 0)}px`; n.el.style.height = `${f.aMax - f.aMin}px`;
     } else {
       n.el.style.transform = `translate(${f.aMin}px,${-f.H - 2}px)`; n.el.style.width = `${f.aMax - f.aMin}px`; n.el.style.height = `${f.H + (f.B ? f.B + 4 : 0)}px`;
     }
@@ -650,6 +660,12 @@ async function tlDeleteSelected() {
   try { await api(`/rest/v1/timeline_events?id=in.(${ids.join(",")})`, { method: "DELETE" }); await tlTidyEpisodes(); await tlCommit(ids.length > 1 ? "Delete events" : "Delete event", before); toast(ids.length > 1 ? "Events deleted" : "Event deleted"); } catch (err) { toast(err.message, true); await refresh(); }
 }
 function tlToggle(ep) {
+  // tag everything that belongs to this episode so only it gets the staged fold / unfold timing
+  const dir = TL.collapsed.has(ep) ? "x-in" : "x-out", mine = [];
+  for (const e of D.events) if (e.chapter_id === ep) { const n = TL.nodes.get(e.id); if (n) mine.push(n.g); }
+  for (const [k, n] of TL.frames) if (k.startsWith(`e${ep}:`)) mine.push(n.el);
+  for (const el of mine) { el.classList.remove("x-in", "x-out"); void el.offsetWidth; el.classList.add(dir); }
+  clearTimeout(TL.xt[ep]); TL.xt[ep] = setTimeout(() => { for (const el of mine) el.classList.remove("x-in", "x-out"); }, 1700);
   TL.collapsed.has(ep) ? TL.collapsed.delete(ep) : TL.collapsed.add(ep);
   localStorage.setItem("cn_collapsed", JSON.stringify([...TL.collapsed]));
   TL.sel = new Set([...TL.sel].filter((id) => D.events.find((e) => e.id === id)?.chapter_id !== ep));
