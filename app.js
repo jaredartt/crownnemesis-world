@@ -477,7 +477,7 @@ function edApply(root, lines, caret, force) {
   const html = keep.length ? keep.map((l) => `<p class="${l.say ? "s-say" : "s-do"}">${l.text ? edInline(l.text, l.say) : "<br>"}</p>`).join("") : `<p class="s-do"><br></p>`;
   const changed = force || root.innerHTML.replace(/(place-chip[^"]*?) on"/g, '$1"') !== html;
   if (changed) { root.innerHTML = html; if (ci >= 0) edPlace(root, ci, co); }
-  root.classList.toggle("is-empty", !keep.some((l) => l.text.trim()) && keep.length <= 1);
+  root.classList.toggle("is-empty", !keep.some((l) => l.text.trim() || l.say) && keep.length <= 1); // the hint goes away as soon as you start a dialogue line
   const form = root.closest("form"); if (form) form.elements.body.value = keep.filter((l) => l.text.trim()).map((l) => (l.say ? "- " : "") + l.text.trim()).join("\n");
 }
 function initScriptEd(form, focus = true) {
