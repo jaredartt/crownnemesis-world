@@ -490,18 +490,24 @@ function initScriptEd(form, focus = true) {
   root.addEventListener("compositionstart", () => { composing = true; });
   root.addEventListener("compositionend", () => { composing = false; sync(); });
   root.addEventListener("paste", (e) => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData("text/plain").replace(/\r/g, ""); document.execCommand("insertText", false, t); });
+  // Enter: handled on beforeinput (reliable in Safari and on phone keyboards, where keydown can be a generic "Process" key)
+  root.addEventListener("beforeinput", (e) => {
+    if (e.inputType !== "insertParagraph" && e.inputType !== "insertLineBreak") return;
+    e.preventDefault();
+    const sel = getSelection();
+    if (sel.rangeCount && !sel.isCollapsed && root.contains(sel.anchorNode)) sel.getRangeAt(0).deleteContents();
+    const { lines, caret: c } = edRead(root);
+    if (!lines.length) lines.push({ say: false, text: "" });
+    const caret = c || { line: lines[lines.length - 1], off: lines[lines.length - 1].text.length }; // no readable caret: continue at the end
+    const i = lines.indexOf(caret.line), l = caret.line;
+    if (l.say && !l.text.trim()) { l.say = false; edApply(root, lines, { line: l, off: 0 }, true); return; }
+    const next = { say: l.say, text: l.text.slice(caret.off) }; l.text = l.text.slice(0, caret.off);
+    lines.splice(i + 1, 0, next); edApply(root, lines, { line: next, off: 0 }, true);
+  });
   root.addEventListener("keydown", (e) => {
     if (e.isComposing) return;
     const sel = getSelection();
-    if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
-      e.preventDefault();
-      if (sel.rangeCount && !sel.isCollapsed) { sel.getRangeAt(0).deleteContents(); }
-      const { lines, caret } = edRead(root); if (!caret) return;
-      const i = lines.indexOf(caret.line), l = caret.line;
-      if (l.say && !l.text.trim()) { l.say = false; edApply(root, lines, { line: l, off: 0 }, true); return; }
-      const next = { say: l.say, text: l.text.slice(caret.off) }; l.text = l.text.slice(0, caret.off);
-      lines.splice(i + 1, 0, next); edApply(root, lines, { line: next, off: 0 }, true);
-    } else if (e.key === "Backspace" && sel.isCollapsed) {
+    if (e.key === "Backspace" && sel.isCollapsed) {
       const { lines, caret } = edRead(root);
       if (caret && caret.off === 0 && caret.line.say) { e.preventDefault(); caret.line.say = false; edApply(root, lines, caret, true); }
     }
