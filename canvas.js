@@ -129,6 +129,7 @@ class Viewport {
   }
   pup(e) {
     this.ptrs.delete(e.pointerId);
+    if (e.type === "pointercancel") this.ptrs.clear(); // the browser took the gesture: forget every finger so the next pinch starts clean
     if (this.pinching && this.ptrs.size < 2) { this.pinching = false; this.pinch0 = null; }
     const p = this.pan;
     if (p && p.id === e.pointerId) {

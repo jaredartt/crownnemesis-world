@@ -996,3 +996,7 @@ window.addEventListener("hashchange", route);
     view.innerHTML = `<div class="wrap"><div class="empty"><p>The world could not load. Refresh to try again. (${esc(err.message)})</p></div></div>`;
   }
 })();
+
+// iOS Safari ignores user-scalable=no: stop its page-level pinch so only the canvas zooms
+for (const t of ["gesturestart", "gesturechange", "gestureend"]) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
+document.addEventListener("touchmove", (e) => { if (e.touches.length > 1 && e.scale && e.scale !== 1) e.preventDefault(); }, { passive: false });
