@@ -77,7 +77,10 @@ function tlUnmount() {
 }
 function tlResize() {
   const o = innerWidth < 760 ? "v" : "h";
-  if (o !== TL.orient) { tlUnmount(); renderSection(); }
+  if (o !== TL.orient) { tlUnmount(); renderSection(); return; }
+  // zoom or window resize: text can reflow, so measure every label again
+  cancelAnimationFrame(TL.rzRaf);
+  TL.rzRaf = requestAnimationFrame(() => { if (!$("#cv")) return; TL.meas.clear(); tlRender(); });
 }
 function tlOnView(vp) {
   const g = $("#cv-grid"), r = $("#cv-rail");
