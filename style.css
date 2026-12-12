@@ -62,12 +62,10 @@ button{cursor:pointer;background:none;border:0;padding:0}
 /* ===== Buttons, chips, tags ===== */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:14px 24px;border-radius:var(--rs);text-decoration:none;background:var(--soft);transition:transform .3s var(--ease),background .25s,color .25s,box-shadow .3s}
 .btn .ti{transition:transform .3s var(--ease)}
-.btn:hover{transform:translateY(-2px)}
-.btn:hover .ti.go{transform:translateX(4px)}
-.btn:active{transform:scale(.96)}
+.btn:hover{background:var(--hover)}
+.btn.danger:hover{background:color-mix(in srgb,var(--danger-bg) 88%,var(--danger))}
 .btn.primary{background:var(--ink);color:var(--bg)}
-.btn.primary:hover{background:var(--ink-hover);color:var(--bg);transform:none}
-.btn.primary:hover .ti.go{transform:none}
+.btn.primary:hover{background:var(--ink-hover);color:var(--bg)}
 .btn.ghost:hover{background:var(--line)}
 .btn.small{padding:9px 18px;font-size:15px}
 .btn.danger{color:var(--danger);background:var(--danger-bg)}
