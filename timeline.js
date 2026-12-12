@@ -60,6 +60,8 @@ function tlMount() {
   window.addEventListener("pointercancel", tlUp);
   window.addEventListener("keydown", tlKey);
   window.addEventListener("resize", tlResize);
+  // browser zoom, late fonts or a text edit change a label's real size: measure again and re-lay out, or neighbours end up overlapping
+  TL.ro = new ResizeObserver(() => { cancelAnimationFrame(TL.roRaf); TL.roRaf = requestAnimationFrame(() => { let dirty = false; for (const [id, n] of TL.nodes) { const m = TL.meas.get(id); if (m && (m.w !== n.lab.offsetWidth || m.h !== n.lab.offsetHeight)) { m.w = n.lab.offsetWidth; m.h = n.lab.offsetHeight; dirty = true; } } if (dirty && $("#cv")) tlRender(); }); });
   (document.fonts?.ready || Promise.resolve()).then(() => {
     if (!$("#cv")) return;
     tlRender(true);
@@ -69,7 +71,7 @@ function tlMount() {
 }
 function tlUnmount() {
   const tt = $("#top-tools"); if (tt) tt.innerHTML = "";
-  TL.vp?.destroy(); TL.vp = null;
+  TL.vp?.destroy(); TL.vp = null; TL.ro?.disconnect(); TL.ro = null; cancelAnimationFrame(TL.roRaf);
   window.removeEventListener("pointermove", tlMove); window.removeEventListener("pointerup", tlUp); window.removeEventListener("pointercancel", tlUp);
   window.removeEventListener("keydown", tlKey); window.removeEventListener("resize", tlResize);
 }
@@ -130,7 +132,6 @@ function tlItems(over) {
   }
   return items;
 }
-const bandsHit = (p, q) => p.bands.some((x) => q.bands.some((y) => x.s === y.s && x.c0 < y.c1 + 12 && y.c0 < x.c1 + 12));
 
 function tlLayout(items) {
   const V = tlV(), GAP = V ? 16 : 22, MIN = V ? 38 : 44, HDR = 57;
@@ -140,7 +141,7 @@ function tlLayout(items) {
     for (const p of done) {
       let need = (p.len + it.len) / 2;
       if (p.group !== it.group) need += GAP + p.padA + it.padB;
-      else if (bandsHit(p, it)) need += GAP;
+      else if (p.kind === "blk" || it.kind === "blk" || p.side === it.side) need += GAP; // same side of the line: never overlap, whatever the heights
       else need = MIN;
       a = Math.max(a, p.a + need);
     }
@@ -208,7 +209,7 @@ function tlSync(world) {
       g.innerHTML = `<div class="ev-arm"></div><div class="ev-mk" data-hit data-ev="${ev.id}"></div><div class="ev-lab" data-hit data-ev="${ev.id}"></div>`;
       world.appendChild(g);
       n = { g, arm: g.children[0], mk: g.children[1], lab: g.children[2], title: null };
-      TL.nodes.set(ev.id, n);
+      TL.nodes.set(ev.id, n); TL.ro?.observe(n.lab);
       requestAnimationFrame(() => requestAnimationFrame(() => g.classList.remove("fresh")));
     }
     n.g.dataset.c = ev.color || "blue";
