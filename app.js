@@ -388,7 +388,101 @@ function scriptHtml(body) {
   }).join("");
 }
 const frameCard = (f, i) => `<article class="s-frame" data-frame="${f.id}" style="--i:${i}"><header><span class="s-no">Frame ${i + 1}</span>${isAdmin ? `<button class="iconbtn" type="button" data-frame-edit="${f.id}" aria-label="Edit frame">${ic("pencil")}</button>` : ""}</header><div class="s-body">${scriptHtml(f.body) || `<p class="muted">Empty frame.</p>`}</div></article>`;
-const frameEditor = (f, chId) => `<form class="s-frame s-edit" data-frame-form="${f ? f.id : ""}" data-ch="${chId}"><textarea class="input" name="body" rows="7" placeholder="What happens in this frame?&#10;- Nemesis (angry): Dialogue starts with a hyphen.&#10;Anything else is description." aria-label="Frame text">${esc(f?.body || "")}</textarea><p class="s-hint"><span class="s-say">- Dialogue</span> · <span class="tone">(tone)</span> · description</p><div class="actions">${f ? `<button class="btn danger" type="button" data-frame-del="${f.id}">${ic("trash")}</button>` : ""}<span class="grow"></span><button class="btn" type="button" data-frame-cancel>${ic("x")}</button><button class="btn primary" type="submit" aria-label="Save frame">${ic("check")}</button></div></form>`;
+const frameEditor = (f, chId) => `<form class="s-frame s-edit" data-frame-form="${f ? f.id : ""}" data-ch="${chId}"><div class="s-ed s-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Frame text" spellcheck="true" data-ph="What happens in this frame? Start a line with - for dialogue."></div><textarea name="body" hidden>${esc(f?.body || "")}</textarea><p class="s-hint"><span class="s-say">- Dialogue</span> · <span class="tone">(tone)</span> · description</p><div class="actions">${f ? `<button class="btn danger" type="button" data-frame-del="${f.id}">${ic("trash")}</button>` : ""}<span class="grow"></span><button class="btn" type="button" data-frame-cancel>${ic("x")}</button><button class="btn primary" type="submit" aria-label="Save frame">${ic("check")}</button></div></form>`;
+
+/* ---- script editor: what you edit is what you get ----
+   A contenteditable that shows the frame exactly as it is rendered (dialogue bar, grey (tone), name chips). A line that starts with "- "
+   becomes a dialogue line (the dash is consumed); Backspace at the start of a dialogue line turns it back into description.
+   The plain text ("- Name: text" per line) is kept in the hidden textarea, which is what gets saved. */
+function edInline(text) {
+  const { map, re } = nameRe();
+  const names = (t) => {
+    if (!re) return esc(t);
+    let out = "", last = 0;
+    for (const m of t.matchAll(re)) { if (!map.get(m[0].toLowerCase())) continue; out += esc(t.slice(last, m.index)) + `<span class="who-link">${esc(m[0])}</span>`; last = m.index + m[0].length; }
+    return out + esc(t.slice(last));
+  };
+  return text.split(/(\([^)]*\))/).map((p) => (/^\(.*\)$/.test(p) ? `<span class="tone">${esc(p)}</span>` : names(p))).join("");
+}
+// read the editor's DOM (whatever the browser made of it) into lines + the caret position {line, off}
+function edRead(root) {
+  const sel = getSelection(), inside = sel.rangeCount && root.contains(sel.anchorNode);
+  const an = inside ? sel.anchorNode : null, ao = inside ? sel.anchorOffset : 0;
+  const lines = []; let cur = null, caret = null;
+  let pend = false;
+  const begin = (say) => { cur = { say, text: "" }; lines.push(cur); if (pend) { pend = false; caret = { line: cur, off: 0 }; } };
+  const mark = () => { if (!cur) { if (lines.length) cur = lines[lines.length - 1]; else begin(false); } caret = { line: cur, off: cur.text.length }; };
+  const walk = (node) => {
+    const kids = node.childNodes;
+    for (let i = 0; i < kids.length; i++) {
+      const k = kids[i];
+      if (an === node && ao === i) { if (k.nodeType === 1 && /^(P|DIV|LI)$/.test(k.nodeName)) pend = true; else mark(); }
+      if (k.nodeType === 3) {
+        const parts = k.data.replace(/\u200b/g, "").split(/\r?\n/);
+        parts.forEach((part, n) => { if (n) begin(cur ? cur.say : false); if (!cur) begin(false); if (k === an) { const before = k.data.slice(0, ao).replace(/\u200b/g, "").split(/\r?\n/); if (before.length - 1 === n) caret = { line: cur, off: cur.text.length + before[n].length }; } cur.text += part; });
+      } else if (k.nodeName === "BR") {
+        const next = k.nextSibling;
+        if (next && !(next.nodeType === 3 && !next.data) && !(next.nodeName === "BR" && !next.nextSibling)) { const say = cur ? cur.say : false; cur = null; begin(say); }
+      } else if (k.nodeType === 1) {
+        if (/^(P|DIV|LI)$/.test(k.nodeName)) { begin(k.classList.contains("s-say")); walk(k); cur = null; }
+        else walk(k);
+      }
+    }
+    if (an === node && ao === kids.length) mark();
+  };
+  walk(root);
+  return { lines, caret };
+}
+function edPlace(root, idx, off) {
+  const p = root.children[idx]; if (!p) return;
+  const r = document.createRange(), w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+  let acc = 0, n, done = false;
+  while ((n = w.nextNode())) { if (acc + n.data.length >= off) { r.setStart(n, off - acc); done = true; break; } acc += n.data.length; }
+  if (!done) { r.setStart(p, 0); if (p.lastChild && p.lastChild.nodeType === 3) r.setStart(p.lastChild, p.lastChild.data.length); }
+  r.collapse(true);
+  const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+}
+function edApply(root, lines, caret, force) {
+  let ci = caret ? lines.indexOf(caret.line) : -1, co = caret ? caret.off : 0;
+  for (const l of lines) if (!l.say) { const m = l.text.match(/^[-–—]\s+/); if (m) { l.say = true; l.text = l.text.slice(m[0].length); if (l === caret?.line) co = Math.max(0, co - m[0].length); } }
+  // blank lines are not shown in the rendered script, so they only stay while you are on them
+  const keep = lines.filter((l, i) => l.text.trim() !== "" || i === ci);
+  ci = ci < 0 ? -1 : keep.indexOf(lines[ci]);
+  const html = keep.length ? keep.map((l) => `<p class="${l.say ? "s-say" : "s-do"}">${l.text ? edInline(l.text) : "<br>"}</p>`).join("") : `<p class="s-do"><br></p>`;
+  const changed = force || root.innerHTML !== html;
+  if (changed) { root.innerHTML = html; if (ci >= 0) edPlace(root, ci, co); }
+  root.classList.toggle("is-empty", !keep.some((l) => l.text.trim()) && keep.length <= 1);
+  const form = root.closest("form"); if (form) form.elements.body.value = keep.filter((l) => l.text.trim()).map((l) => (l.say ? "- " : "") + l.text.trim()).join("\n");
+}
+function initScriptEd(form, focus = true) {
+  const root = form.querySelector(".s-ed"); if (!root) return;
+  const initial = form.elements.body.value.split(/\n/).map((raw) => { const t = raw.trim(), m = t.match(/^[-–—]\s*(.*)$/); return { say: !!m, text: m ? m[1] : t }; }).filter((l) => l.text);
+  edApply(root, initial, null, true);
+  let composing = false;
+  const sync = () => { if (composing) return; const { lines, caret } = edRead(root); edApply(root, lines, caret); };
+  root.addEventListener("input", sync);
+  root.addEventListener("compositionstart", () => { composing = true; });
+  root.addEventListener("compositionend", () => { composing = false; sync(); });
+  root.addEventListener("paste", (e) => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData("text/plain").replace(/\r/g, ""); document.execCommand("insertText", false, t); });
+  root.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
+    const sel = getSelection();
+    if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      if (sel.rangeCount && !sel.isCollapsed) { sel.getRangeAt(0).deleteContents(); }
+      const { lines, caret } = edRead(root); if (!caret) return;
+      const i = lines.indexOf(caret.line), l = caret.line;
+      if (l.say && !l.text.trim()) { l.say = false; edApply(root, lines, { line: l, off: 0 }, true); return; }
+      const next = { say: l.say, text: l.text.slice(caret.off) }; l.text = l.text.slice(0, caret.off);
+      lines.splice(i + 1, 0, next); edApply(root, lines, { line: next, off: 0 }, true);
+    } else if (e.key === "Backspace" && sel.isCollapsed) {
+      const { lines, caret } = edRead(root);
+      if (caret && caret.off === 0 && caret.line.say) { e.preventDefault(); caret.line.say = false; edApply(root, lines, caret, true); }
+    }
+  });
+  root.addEventListener("focus", () => { if (!root.firstElementChild) edApply(root, [], null, true); });
+  if (focus) { root.focus(); const last = root.children.length - 1; if (last >= 0) edPlace(root, last, root.children[last].textContent.length); }
+}
 const epRank = (id) => Number(episodeRank(id)) || 1e9;
 const evTag = (e) => `<span class="ev-tag evg" data-c="${esc(e.color || "blue")}"><i></i>${esc(e.title)}</span>`;
 
@@ -809,9 +903,9 @@ document.addEventListener("click", async (e) => {
   if (ip) { setIcon(ip.closest(".iconpick"), ip.dataset.iconPick); return; }
   if (t.closest("#back,[data-back]")) { goBack(); return; }
   const fa = t.closest("[data-frame-add]");
-  if (fa) { const box = $("#s-add"); box.innerHTML = frameEditor(null, fa.dataset.frameAdd); box.querySelector("textarea").focus(); return; }
+  if (fa) { const box = $("#s-add"); box.innerHTML = frameEditor(null, fa.dataset.frameAdd); initScriptEd(box.querySelector("form")); return; }
   const fe = t.closest("[data-frame-edit]");
-  if (fe) { const card = fe.closest(".s-frame"), f = D.frames.find((x) => String(x.id) === fe.dataset.frameEdit); if (f) { card.outerHTML = frameEditor(f, f.chapter_id); document.querySelector(`[data-frame-form="${f.id}"] textarea`).focus(); } return; }
+  if (fe) { const card = fe.closest(".s-frame"), f = D.frames.find((x) => String(x.id) === fe.dataset.frameEdit); if (f) { card.outerHTML = frameEditor(f, f.chapter_id); initScriptEd(document.querySelector(`[data-frame-form="${f.id}"]`)); } return; }
   if (t.closest("[data-frame-cancel]")) { renderSection(); return; }
   const fd = t.closest("[data-frame-del]");
   if (fd) {

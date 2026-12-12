@@ -65,7 +65,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .btn:hover{transform:translateY(-2px)}
 .btn:hover .ti.go{transform:translateX(4px)}
 .btn:active{transform:scale(.96)}
-.btn.primary{background:var(--ink);color:var(--bg);box-shadow:0 10px 28px -12px rgba(27,25,23,.55)}
+.btn.primary{background:var(--ink);color:var(--bg)}
 .btn.primary:hover{background:var(--ink-hover);color:var(--bg);transform:none}
 .btn.primary:hover .ti.go{transform:none}
 .btn.ghost:hover{background:var(--line)}
@@ -101,7 +101,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:clamp(32px,5vw,56px)}
 @media (min-width:760px){.tiles{grid-template-columns:repeat(4,1fr);gap:18px}}
 .tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:36px;min-height:172px;padding:20px;border-radius:var(--r);text-decoration:none;background:var(--tone);color:var(--tone-ink);overflow:hidden;transition:transform .45s var(--ease),box-shadow .45s var(--ease),background .3s,color .3s}
-.tile:hover{background:var(--accent);color:#fff;transform:translateY(-6px) rotate(-.6deg);box-shadow:0 22px 40px -22px rgba(27,25,23,.55)}
+.tile:hover{background:var(--accent);color:#fff;transform:translateY(-6px) rotate(-.6deg)}
 .tile:active{transform:scale(.97)}
 .tile .big{width:30px;height:30px}
 .tile .corner{position:absolute;right:16px;top:16px;width:22px;height:22px;transition:transform .4s var(--ease)}
@@ -240,7 +240,7 @@ button{cursor:pointer;background:none;border:0;padding:0}
 .masonry{columns:2 150px;column-gap:14px}
 .shot{position:relative;break-inside:avoid;margin:0 0 14px;animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0)*45ms)}
 .shot-btn{display:block;width:100%;border-radius:var(--r);overflow:hidden;background:var(--soft);transition:transform .5s var(--ease),box-shadow .5s var(--ease)}
-.shot-btn:hover{transform:translateY(-4px);box-shadow:0 22px 40px -24px rgba(27,25,23,.5)}
+.shot-btn:hover{transform:translateY(-4px)}
 .shot-btn img{width:100%;height:auto;transition:transform .8s var(--ease)}
 .shot-btn:hover img{transform:scale(1.04)}
 .shot figcaption{padding:8px 6px 0;color:var(--muted);font-size:15px}
