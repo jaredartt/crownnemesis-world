@@ -374,36 +374,60 @@ function linkNames(text) {
   }
   return out + esc(text.slice(last));
 }
-// (tone) in grey italics, names are links.
-function inlineScript(text) {
-  return text.split(/(\([^)]*\))/).map((part) => (/^\(.*\)$/.test(part) ? `<span class="tone">${esc(part)}</span>` : linkNames(part))).join("");
+// One renderer for the script, used by the read view and by the editor (mode "edit" keeps every typed character in the DOM):
+//   (tone)            grey
+//   [Place] / [scene, Place]   a place chip that opens the map (the last part that is a known place is the link)
+//   names             linked; in a dialogue line only the speaker (before the first ":") is, what is said stays plain text
+const placeByName = (inner) => {
+  const parts = inner.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  for (let i = parts.length - 1; i >= 0; i--) { const l = D.locations.find((x) => (x.name || "").trim().toLowerCase() === parts[i]); if (l) return l; }
+  return null;
+};
+function scriptInline(text, say, mode, ch) {
+  const edit = mode === "edit", { map, re } = nameRe();
+  const names = (t) => {
+    if (!re) return esc(t);
+    let out = "", last = 0;
+    for (const m of t.matchAll(re)) {
+      const c = map.get(m[0].toLowerCase()); if (!c) continue;
+      out += esc(t.slice(last, m.index)) + (edit ? `<span class="who-link">${esc(m[0])}</span>` : `<button class="who-link" type="button" data-open="${esc(c.slug)}">${esc(m[0])}</button>`);
+      last = m.index + m[0].length;
+    }
+    return out + esc(t.slice(last));
+  };
+  const cut = say ? text.indexOf(":") : Infinity; // names only count before this position in dialogue
+  let pos = 0, html = "";
+  for (const part of text.split(/(\([^)]*\)|\[[^\]]*\])/)) {
+    const at = pos; pos += part.length;
+    if (/^\(.*\)$/.test(part)) html += `<span class="tone">${esc(part)}</span>`;
+    else if (/^\[.*\]$/.test(part)) {
+      const inner = part.slice(1, -1), loc = placeByName(inner);
+      html += edit ? `<span class="place-chip${loc ? "" : " nolink"}"><span class="br">[</span>${esc(inner)}<span class="br">]</span></span>`
+        : loc ? `<button class="place-chip" type="button" data-place="${loc.id}" data-ep="${ch || ""}">${esc(inner)}</button>` : `<span class="place-chip nolink">${esc(inner)}</span>`;
+    } else if (!say) html += names(part);
+    else if (at >= cut) html += esc(part);
+    else if (at + part.length <= cut) html += names(part);
+    else html += names(part.slice(0, cut - at)) + esc(part.slice(cut - at));
+  }
+  return html;
 }
 // Lines that start with a hyphen are dialogue (blue); everything else is description (black).
-function scriptHtml(body) {
+function scriptHtml(body, ch) {
   return String(body || "").split(/\n/).map((raw) => {
     const line = raw.trim();
     if (!line) return "";
     const m = line.match(/^[-–—]\s*(.*)$/);
-    return m ? `<p class="s-say">${inlineScript(m[1])}</p>` : `<p class="s-do">${inlineScript(line)}</p>`;
+    return m ? `<p class="s-say">${scriptInline(m[1], true, "view", ch)}</p>` : `<p class="s-do">${scriptInline(line, false, "view", ch)}</p>`;
   }).join("");
 }
-const frameCard = (f, i) => `<article class="s-frame" data-frame="${f.id}" style="--i:${i}"><header><span class="s-no">Frame ${i + 1}</span>${isAdmin ? `<button class="iconbtn" type="button" data-frame-edit="${f.id}" aria-label="Edit frame">${ic("pencil")}</button>` : ""}</header><div class="s-body">${scriptHtml(f.body) || `<p class="muted">Empty frame.</p>`}</div></article>`;
+const frameCard = (f, i) => `<article class="s-frame" data-frame="${f.id}" style="--i:${i}"><header><span class="s-no">Frame ${i + 1}</span>${isAdmin ? `<button class="iconbtn" type="button" data-frame-edit="${f.id}" aria-label="Edit frame">${ic("pencil")}</button>` : ""}</header><div class="s-body">${scriptHtml(f.body, f.chapter_id) || `<p class="muted">Empty frame.</p>`}</div></article>`;
 const frameEditor = (f, chId) => `<form class="s-frame s-edit" data-frame-form="${f ? f.id : ""}" data-ch="${chId}"><div class="s-ed s-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Frame text" spellcheck="true" data-ph="What happens in this frame? Start a line with - for dialogue."></div><textarea name="body" hidden>${esc(f?.body || "")}</textarea><p class="s-hint"><span class="s-say">- Dialogue</span> · <span class="tone">(tone)</span> · description</p><div class="actions">${f ? `<button class="btn danger" type="button" data-frame-del="${f.id}">${ic("trash")}</button>` : ""}<span class="grow"></span><button class="btn" type="button" data-frame-cancel>${ic("x")}</button><button class="btn primary" type="submit" aria-label="Save frame">${ic("check")}</button></div></form>`;
 
 /* ---- script editor: what you edit is what you get ----
    A contenteditable that shows the frame exactly as it is rendered (dialogue bar, grey (tone), name chips). A line that starts with "- "
    becomes a dialogue line (the dash is consumed); Backspace at the start of a dialogue line turns it back into description.
    The plain text ("- Name: text" per line) is kept in the hidden textarea, which is what gets saved. */
-function edInline(text) {
-  const { map, re } = nameRe();
-  const names = (t) => {
-    if (!re) return esc(t);
-    let out = "", last = 0;
-    for (const m of t.matchAll(re)) { if (!map.get(m[0].toLowerCase())) continue; out += esc(t.slice(last, m.index)) + `<span class="who-link">${esc(m[0])}</span>`; last = m.index + m[0].length; }
-    return out + esc(t.slice(last));
-  };
-  return text.split(/(\([^)]*\))/).map((p) => (/^\(.*\)$/.test(p) ? `<span class="tone">${esc(p)}</span>` : names(p))).join("");
-}
+const edInline = (text, say) => scriptInline(text, say, "edit");
 // read the editor's DOM (whatever the browser made of it) into lines + the caret position {line, off}
 function edRead(root) {
   const sel = getSelection(), inside = sel.rangeCount && root.contains(sel.anchorNode);
@@ -448,8 +472,8 @@ function edApply(root, lines, caret, force) {
   // blank lines are not shown in the rendered script, so they only stay while you are on them
   const keep = lines.filter((l, i) => l.text.trim() !== "" || i === ci);
   ci = ci < 0 ? -1 : keep.indexOf(lines[ci]);
-  const html = keep.length ? keep.map((l) => `<p class="${l.say ? "s-say" : "s-do"}">${l.text ? edInline(l.text) : "<br>"}</p>`).join("") : `<p class="s-do"><br></p>`;
-  const changed = force || root.innerHTML !== html;
+  const html = keep.length ? keep.map((l) => `<p class="${l.say ? "s-say" : "s-do"}">${l.text ? edInline(l.text, l.say) : "<br>"}</p>`).join("") : `<p class="s-do"><br></p>`;
+  const changed = force || root.innerHTML.replace(/(place-chip[^"]*?) on"/g, '$1"') !== html;
   if (changed) { root.innerHTML = html; if (ci >= 0) edPlace(root, ci, co); }
   root.classList.toggle("is-empty", !keep.some((l) => l.text.trim()) && keep.length <= 1);
   const form = root.closest("form"); if (form) form.elements.body.value = keep.filter((l) => l.text.trim()).map((l) => (l.say ? "- " : "") + l.text.trim()).join("\n");
@@ -891,8 +915,15 @@ function goBack() {
 
 /* ===================== Events ===================== */
 let armTimer;
+document.addEventListener("selectionchange", () => {
+  document.querySelectorAll(".s-ed .place-chip.on").forEach((c) => c.classList.remove("on"));
+  const n = getSelection().anchorNode, chip = n && (n.nodeType === 3 ? n.parentElement : n)?.closest?.(".s-ed .place-chip");
+  if (chip) chip.classList.add("on"); // while the caret is inside a place chip its [brackets] show
+});
 document.addEventListener("click", async (e) => {
   const t = e.target;
+  const pl = t.closest("[data-place]");
+  if (pl) { goToPlace(Number(pl.dataset.place), Number(pl.dataset.ep) || null); return; }
   const o = t.closest("[data-open]");
   if (o) { if (editor.open) editor.close(); location.hash = `${cur}/${o.dataset.open}`; return; }
   const f = t.closest("[data-filter]");
