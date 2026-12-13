@@ -288,7 +288,7 @@ button.mm{font-family:var(--display)}
 
 .mm,.top-btn{white-space:nowrap}
 @media (max-width:520px){.top-l{gap:12px}.mm{gap:8px;font-size:16px}.top-btn{padding:0 12px;gap:8px;font-size:14px}.dia{width:34px;height:34px}.top{padding:0 12px;gap:8px}}
-@media (prefers-color-scheme:dark){.home-title span:nth-child(2){color:var(--blue-d)}}
+:root[data-theme="dark"] .home-title span:nth-child(2){color:var(--blue-d)}
 
 /* crown button (main menu) */
 #mm .dia::before{background:#6e1620}
@@ -365,7 +365,7 @@ body:has(.cv-sel.on:not(.slim)) #toast.show{transform:translate(-50%,0)}
 #toast svg,#toast .ti{width:1.2em;height:1.2em}
 
 :root{--ink-hover:#383764}
-@media (prefers-color-scheme:dark){:root{--ink-hover:#b5a7ff}}
+:root[data-theme="dark"]{--ink-hover:#b5a7ff}
 
 /* place chips in the script: [Place] / [scene, Place] */
 .place-chip{display:inline-block;padding:0 10px;margin:0 1px;background:var(--soft);color:var(--muted);font:inherit;font-size:.8em;line-height:1.6;vertical-align:.05em;border:0;text-transform:none;cursor:pointer;transition:background .25s,color .25s}
@@ -386,3 +386,17 @@ button.place-chip:hover{background:var(--hover);color:var(--ink)}
 .shot-svg .faint{opacity:.45}
 .shot-svg .dash{stroke-dasharray:4 4}
 .shot figcaption{margin-top:7px;font-size:12px;color:var(--muted);letter-spacing:.01em}
+
+/* settings button + panel (top right) */
+.top-btn.ico{width:44px;padding:0;justify-content:center}
+.set-pop{position:fixed;z-index:70;top:calc(var(--bar) - 4px);right:clamp(12px,4vw,70px);width:min(320px,calc(100vw - 24px));padding:20px;background:var(--bg);border:1px solid var(--line);animation:lift .45s var(--e) backwards}
+.set-pop[hidden]{display:none}
+.set-row + .set-row{margin-top:20px}
+.set-l{display:block;margin-bottom:9px;font:500 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.seg button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 8px;background:var(--soft);color:var(--ink);font:400 14px var(--body);transition:background .3s,color .3s}
+.seg button:hover{background:var(--hover)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.seg button.on:hover{background:var(--ink-hover)}
+.seg .ti{width:18px;height:18px}
+:root[data-shots="hide"] .shots{display:none}

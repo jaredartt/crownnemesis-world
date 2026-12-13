@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Crown Nemesis</title>
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e0d16" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" id="tc" content="#ffffff">
+<script>(function(){var r=document.documentElement,t=localStorage.getItem("cn_theme")||"system",d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);r.dataset.theme=d?"dark":"light";r.dataset.shots=localStorage.getItem("cn_shots")==="hide"?"hide":"show";document.getElementById("tc").content=d?"#0e0d16":"#ffffff"})()</script>
 <meta name="robots" content="noindex">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
@@ -22,7 +22,7 @@
 <header class="top" id="top">
   <div class="top-l"><a class="mm" id="mm" href="#home" aria-label="Main menu" title="Main menu"><span class="dia"><i class="ti" style="--i:url(icons/outline/crown.svg)" aria-hidden="true"></i></span></a>
   <button class="mm" id="back" type="button" hidden><span class="dia"><i class="ti" style="--i:url(icons/outline/arrow-left.svg)" aria-hidden="true"></i></span><span class="mm-t">Back</span></button></div>
-  <div class="top-r"><span class="top-tools" id="top-tools"></span><button class="top-btn" id="acct" type="button" aria-label="Sign in"></button></div>
+  <div class="top-r"><span class="top-tools" id="top-tools"></span><button class="top-btn" id="acct" type="button" aria-label="Sign in"></button><button class="top-btn ico" id="settings" type="button" aria-label="Settings" aria-haspopup="true" aria-expanded="false"></button></div>
 </header>
 
 <main id="view" tabindex="-1" aria-live="polite" aria-busy="true">

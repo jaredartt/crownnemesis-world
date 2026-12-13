@@ -20,7 +20,7 @@
   --gutter:clamp(20px,5vw,56px);
   --max:1120px;
   --bar:76px;
-  color-scheme:light dark;
+  color-scheme:light;
 }
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
@@ -366,15 +366,14 @@ select.input{appearance:none;-webkit-appearance:none;padding-right:48px;backgrou
 @keyframes grow{from{transform:scaleX(0)}}
 .ps-row p{margin-top:8px;color:var(--muted);font-size:15px}
 
-/* ===== Dark mode: follows the device setting ===== */
-@media (prefers-color-scheme:dark){
-  :root{
-    --bg:#0e0d16; --ink:#f3f1fb; --muted:#a29fbb; --line:#2a2841; --soft:#181725; --hover:#232136;
-    --glass:rgba(14,13,22,.9); --halo:drop-shadow(0 0 5px #0e0d16) drop-shadow(0 0 10px #0e0d16); --glow:#1d1a38; --dot:#252338; --exiled:#25224a; --danger-bg:#2a1616;
-    --accent:#5a58b0; --accent-soft:#25234a; --accent-ink:#b5a7ff; --danger:#ff8a8d;
-    --blue:#4a4893; --red:#7a2f30; --gold:#7a7140; --green:#3a6b54; --rail:#1c1a2e; --grey:#8f8da3;
-  }
-  .mp-img,.art img{filter:brightness(.92)}
-  dialog::backdrop{background:rgba(0,0,0,.6)}
-  .btn.danger.armed{color:#220808}
+/* ===== Dark mode: Settings: Light / Dark / System (data-theme on <html>) ===== */
+
+:root[data-theme="dark"]{color-scheme:dark;
+  --bg:#0e0d16; --ink:#f3f1fb; --muted:#a29fbb; --line:#2a2841; --soft:#181725; --hover:#232136;
+  --glass:rgba(14,13,22,.9); --halo:drop-shadow(0 0 5px #0e0d16) drop-shadow(0 0 10px #0e0d16); --glow:#1d1a38; --dot:#252338; --exiled:#25224a; --danger-bg:#2a1616;
+  --accent:#5a58b0; --accent-soft:#25234a; --accent-ink:#b5a7ff; --danger:#ff8a8d;
+  --blue:#4a4893; --red:#7a2f30; --gold:#7a7140; --green:#3a6b54; --rail:#1c1a2e; --grey:#8f8da3;
 }
+:root[data-theme="dark"] .mp-img,:root[data-theme="dark"] .art img{filter:brightness(.92)}
+:root[data-theme="dark"] dialog::backdrop{background:rgba(0,0,0,.6)}
+:root[data-theme="dark"] .btn.danger.armed{color:#220808}
