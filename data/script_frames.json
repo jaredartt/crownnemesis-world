@@ -1,10 +1,138 @@
 [
   {
-    "body": "Nemesis and Mako meet together in the forest.\n- Nemesis: (surprised) nice jacket bruda.\n- Mako: thanksss\nSick.",
-    "chapter_id": 1,
+    "body": "Long shot of Roy surrounded by gods in the [courtroom, Elevatia].\n- Roy: Nemesis, God of justice...\n- Roy: ...everything points out that you were the murderer of the goddess of peace, our dear Miah.",
+    "chapter_id": 3,
     "created_at": "2026-12-12T00:03:10.889279+00:00",
     "id": 1,
     "sort_order": 10,
-    "updated_at": "2026-12-12T00:03:10.889279+00:00"
+    "updated_at": "2026-12-12T15:53:06.752+00:00"
+  },
+  {
+    "body": "Nemesis' hands, handcuffed, 3/4.",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:13:42.980901+00:00",
+    "id": 2,
+    "sort_order": 20,
+    "updated_at": "2026-12-12T23:25:09.652+00:00"
+  },
+  {
+    "body": "Nemesis' face, serious, 3/4.\n- Roy: You will be exiled from Elevatia and sent to Terrestia, the world of mortals.",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:16:12.372895+00:00",
+    "id": 3,
+    "sort_order": 30,
+    "updated_at": "2026-12-12T15:22:00.872+00:00"
+  },
+  {
+    "body": "Close up Roy's face, 3/4.\n- Roy: Destined to a non-resurrectional state, for the rest of your existence.",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:18:58.705379+00:00",
+    "id": 4,
+    "sort_order": 40,
+    "updated_at": "2026-12-12T15:24:12.118+00:00"
+  },
+  {
+    "body": "Horizontal shot of the [courtroom, Elevatia].\n- Roy: Any last words?",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:26:37.499862+00:00",
+    "id": 5,
+    "sort_order": 50,
+    "updated_at": "2026-12-12T15:27:56.722+00:00"
+  },
+  {
+    "body": "Nemesis turns to the public.\n- Nemesis: Gods and goddesses of Elevatia. Today I'm being falsely accused of shedding innocent blood...\n- Nemesis: ...the blood of one of my friends.",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:34:42.307069+00:00",
+    "id": 6,
+    "sort_order": 60,
+    "updated_at": "2026-12-12T15:36:47.906+00:00"
+  },
+  {
+    "body": "Close up of Nemesis' face, side view, looking to the right.\n- Nemesis: I hope justice can be served for her someday.",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:37:57.451508+00:00",
+    "id": 7,
+    "sort_order": 70,
+    "updated_at": "2026-12-12T15:37:57.451508+00:00"
+  },
+  {
+    "body": "High-angle shot of the [courtroom, Elevatia], four guards behind Nemesis walking with him to the left, one guard in front guiding.",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:39:43.316172+00:00",
+    "id": 8,
+    "sort_order": 80,
+    "updated_at": "2026-12-12T15:39:43.316172+00:00"
+  },
+  {
+    "body": "Medium shot of Roy looking at the left, a god and a goddess at his right and left looking at the left.",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:40:21.520589+00:00",
+    "id": 9,
+    "sort_order": 90,
+    "updated_at": "2026-12-12T15:40:40.309+00:00"
+  },
+  {
+    "body": "Long 3/4 shot of the [Sacred Gates, Elevatia] half opened, two guards, one at each door. Nemesis walking towards the middle, gods and goddesses looking at Nemesis in silence.\n- Guard:: Open the Sacred Gates!",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:43:48.261351+00:00",
+    "id": 10,
+    "sort_order": 100,
+    "updated_at": "2026-12-12T15:43:48.261351+00:00"
+  },
+  {
+    "body": "Medium shot of Nemesis' face looking back, preoccupied, mouth closed, one guard pushing him from behind, the doors are wide open. Only an inmense amount of light can be seen across the door.\n- Nemesis: (thinking) I'll be mortal... again.",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:46:03.252996+00:00",
+    "id": 11,
+    "sort_order": 110,
+    "updated_at": "2026-12-12T15:46:20.609+00:00"
+  },
+  {
+    "body": "Everything black.\n- Nemesis: (thinking) I'm not ready.",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:46:40.456791+00:00",
+    "id": 12,
+    "sort_order": 120,
+    "updated_at": "2026-12-12T15:51:13.346+00:00"
+  },
+  {
+    "body": "Long shot of Nemesis being pushed through the gates, but only Nemesis is visible, the background is completely black. Nemesis looks scared, trying to hold on to something.\n- Nemesis: Gggah!",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:48:07.188092+00:00",
+    "id": 13,
+    "sort_order": 130,
+    "updated_at": "2026-12-12T15:48:44.213+00:00"
+  },
+  {
+    "body": "[forest, Namiria]\nGradient from black to the complete drawing. High-angle Medium shot of Nemesis sleeping on a rock, L position, with his dagger on the hand and one knee is up flexed. There's trees surrounding him, rocks, and plants. The sun is covering half of the torso and his legs.\nNemesis looks beaten up.",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:50:13.412609+00:00",
+    "id": 14,
+    "sort_order": 140,
+    "updated_at": "2026-12-12T15:58:43.288+00:00"
+  },
+  {
+    "body": "Side view, Nemesis looking at the left side wakes up abruptly, eyes wide open. A noise comes from somewhere. Background blur.",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:52:58.444134+00:00",
+    "id": 15,
+    "sort_order": 150,
+    "updated_at": "2026-12-12T15:55:11.201+00:00"
+  },
+  {
+    "body": "Nemesis gets up abruptly with his dagger ready to fight. Full front shot. Trees behind.\n- Nemesis: Who's there?!",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:56:45.110157+00:00",
+    "id": 16,
+    "sort_order": 160,
+    "updated_at": "2026-12-12T15:57:37.257+00:00"
+  },
+  {
+    "body": "Long shot, side view, Mako is at the left side looking at the right, Nemesis  at the right side looking at the left. Mako is in a path of the [forest, Namiria], crossing arms, very confident. Nemesis at the undergrowth pointing with its dagger to Mako.",
+    "chapter_id": 3,
+    "created_at": "2026-12-12T15:58:38.595158+00:00",
+    "id": 17,
+    "sort_order": 170,
+    "updated_at": "2026-12-13T00:36:27.873+00:00"
   }
 ]
