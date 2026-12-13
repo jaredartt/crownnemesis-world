@@ -550,9 +550,8 @@ function episodes() {
   const list = D.chapters.slice().sort((x, y) => epRank(x.id) - epRank(y.id) || x.number - y.number);
   return `<div class="wrap view-in">${pageHead("Episodes", plural(list.length, "episode", "episodes"))}
     ${list.length ? `<div class="ep-list">${list.map((c, i) => {
-      const evs = D.events.filter((e) => e.chapter_id === c.id).sort((x, y) => Number(x.sort_order) - Number(y.sort_order));
       const n = D.frames.filter((f) => f.chapter_id === c.id).length;
-      return `<a class="ep-item" href="#episodes/ep-${c.id}" style="--i:${i}"><span class="ep-n">${esc(epLabel(c.id))}</span><span class="ep-ev">${evs.map(evTag).join("")}</span><small>${plural(n, "frame", "frames")}</small>${ic("chevron-right", "outline", "ep-go")}</a>`;
+      return `<a class="ep-item" href="#episodes/ep-${c.id}" style="--i:${i}"><span class="ep-n">${esc(epLabel(c.id))}</span><small>${plural(n, "frame", "frames")}</small>${ic("chevron-right", "outline", "ep-go")}</a>`;
     }).join("")}</div>` : `<div class="empty"><p>No episodes yet. Group events into an episode on the Timeline and it appears here.</p></div>`}</div>`;
 }
 

@@ -206,7 +206,7 @@ button.mm{font-family:var(--display)}
 
 /* ===== Episodes (script) ===== */
 .ep-list{display:grid;gap:10px}
-.ep-item{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:8px 22px;padding:22px 24px;background:var(--soft);text-decoration:none;animation:lift .7s var(--e) backwards;animation-delay:calc(var(--i) * 50ms);transition:background .3s}
+.ep-item{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px 22px;padding:22px 24px;background:var(--soft);text-decoration:none;animation:lift .7s var(--e) backwards;animation-delay:calc(var(--i) * 50ms);transition:background .3s}
 .ep-item:hover{background:var(--hover)}
 .ep-n{font:500 clamp(1.3rem,4vw,1.9rem)/1 var(--display);letter-spacing:.03em;white-space:nowrap}
 .ep-ev,.ev-tags{display:flex;flex-wrap:wrap;gap:6px}
