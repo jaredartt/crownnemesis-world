@@ -7,11 +7,11 @@
     "era": null,
     "icon": "trees",
     "id": 7,
-    "lift": 65,
+    "lift": -71,
     "location_id": 10,
     "sort_order": 75,
     "title": "Nemesis appears in Namiria’s forest",
-    "updated_at": "2026-12-13T00:07:38.780957+00:00",
+    "updated_at": "2026-12-13T11:00:54.533434+00:00",
     "when_label": null
   },
   {
@@ -22,11 +22,11 @@
     "era": null,
     "icon": "trees",
     "id": 8,
-    "lift": 72,
+    "lift": 60,
     "location_id": 10,
-    "sort_order": 100,
+    "sort_order": 85,
     "title": "Nemesis meets Mako",
-    "updated_at": "2026-12-12T23:35:53.462417+00:00",
+    "updated_at": "2026-12-13T11:00:44.150805+00:00",
     "when_label": null
   }
 ]
