@@ -8,10 +8,10 @@ const BUCKET = "story-images";
 // Only these are shown on the site. The other pages (gods, crowns, places, drafts, gallery, lore, production, updates)
 // still exist in the code and the database for Claude's reference, but are not reachable from the front end.
 const SECTIONS = [
-  ["map", "Map", "map-2"],
-  ["timeline", "Timeline", "timeline"],
   ["episodes", "Episodes", "script"],
   ["characters", "Characters", "users"],
+  ["map", "Map", "map-2"],
+  ["timeline", "Timeline", "timeline"],
 ];
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -189,10 +189,10 @@ const ago = (iso) => {
 /* ===================== Pages ===================== */
 function home() {
   const big = [
-    ["map", "Map", "map-2", "blue", "The world, country by country"],
-    ["timeline", "Timeline", "timeline", "red", plural(D.events.length, "event", "events")],
     ["episodes", "Episodes", "script", "green", plural(D.chapters.length, "episode", "episodes")],
     ["characters", "Characters", "users", "yellow", plural(D.characters.length, "character", "characters")],
+    ["map", "Map", "map-2", "blue", "The world, country by country"],
+    ["timeline", "Timeline", "timeline", "red", plural(D.events.length, "event", "events")],
   ];
   const bigHtml = big.map(([k, n, icon, c, sub], i) => `<a class="mm-tile evg" data-c="${c}" href="#${k}" style="--i:${i}"><span class="mm-lab">${ic(icon)}<b>${n}</b></span></a>`).join("");
   return `<div class="wrap view-in">
