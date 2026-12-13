@@ -403,3 +403,13 @@ button.place-chip:hover{background:var(--hover);color:var(--ink)}
 .seg button.on:hover{background:var(--ink-hover)}
 .seg .ti{width:18px;height:18px}
 :root[data-shots="hide"] .shots{display:none}
+
+/* frames: selected = actions + drag */
+.s-act{display:none;gap:8px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.s-frame.sel .s-act{display:flex;animation:lift .4s var(--e) backwards}
+.s-frame.sel{border-color:var(--violet);box-shadow:0 0 0 1px var(--violet);touch-action:none;cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.s-frame.sel .s-act,.s-frame.sel .s-act *{cursor:pointer}
+.s-frame.shift{transition:transform .35s var(--e)}
+.s-frame.drag{z-index:5;cursor:grabbing;transition:none;animation:none;position:relative;background:var(--bg)}
+.s-frames .s-frame{-webkit-tap-highlight-color:transparent}
+.s-act .btn{gap:8px}
