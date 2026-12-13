@@ -486,9 +486,8 @@ function edPlace(root, idx, off) {
 function edApply(root, lines, caret, force) {
   let ci = caret ? lines.indexOf(caret.line) : -1, co = caret ? caret.off : 0;
   for (const l of lines) if (!l.say) { const m = l.text.match(/^[-–—]\s+/); if (m) { l.say = true; l.text = l.text.slice(m[0].length); if (l === caret?.line) co = Math.max(0, co - m[0].length); } }
-  // blank lines are not shown in the rendered script, so they only stay while you are on them
-  const keep = lines.filter((l, i) => l.text.trim() !== "" || i === ci);
-  ci = ci < 0 ? -1 : keep.indexOf(lines[ci]);
+  // blank lines stay while you edit (so Enter always does something); they are dropped from the saved text below
+  const keep = lines;
   const html = keep.length ? keep.map((l) => `<p class="${l.say ? "s-say" : "s-do"}">${l.text ? edInline(l.text, l.say) : "<br>"}</p>`).join("") : `<p class="s-do"><br></p>`;
   const changed = force || root.innerHTML.replace(/(place-chip[^"]*?) on"/g, '$1"') !== html;
   if (changed) { root.innerHTML = html; if (ci >= 0) edPlace(root, ci, co); }
