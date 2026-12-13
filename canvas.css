@@ -388,7 +388,10 @@ button.place-chip:hover{background:var(--hover);color:var(--ink)}
 .shot figcaption{margin-top:7px;font-size:12px;color:var(--muted);letter-spacing:.01em}
 
 /* settings button + panel (top right) */
-.top-btn.ico{width:44px;padding:0;justify-content:center}
+.dia-set{width:38px;height:38px;flex:none}
+.dia-set::before{box-sizing:border-box;width:27px;height:27px}
+.dia-set .ti{width:16px;height:16px}
+@media (max-width:520px){.dia-set{width:34px;height:34px}}
 .set-pop{position:fixed;z-index:70;top:calc(var(--bar) - 4px);right:clamp(12px,4vw,70px);width:min(320px,calc(100vw - 24px));padding:20px;background:var(--bg);border:1px solid var(--line);animation:lift .45s var(--e) backwards}
 .set-pop[hidden]{display:none}
 .set-row + .set-row{margin-top:20px}
