@@ -404,15 +404,14 @@ button.place-chip:hover{background:var(--hover);color:var(--ink)}
 .seg .ti{width:18px;height:18px}
 :root[data-shots="hide"] .shots{display:none}
 
-/* frames: selected = actions + drag */
-.s-act{display:none;gap:8px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
-.s-frame.sel .s-act{display:flex;animation:lift .4s var(--e) backwards}
+/* frames: selected = outline + choice list (#fr-menu) + drag */
 .s-frame.sel{border-color:var(--violet);box-shadow:0 0 0 1px var(--violet);touch-action:none;cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.s-frame.sel .s-act,.s-frame.sel .s-act *{cursor:pointer}
+.fr-menu{position:fixed;z-index:90;min-width:200px;transform-origin:0 0}
+.fr-menu[hidden]{display:none}
+.fr-menu .ti{width:18px;height:18px}
 .s-frame.shift{transition:transform .28s var(--e)!important;will-change:transform}
 .s-frame.drag{z-index:5;cursor:grabbing;transition:background .25s var(--e),border-color .25s!important;animation:none;position:relative;background:var(--soft);border-color:var(--ink);will-change:transform}
 .s-frames .s-frame{-webkit-tap-highlight-color:transparent}
-.s-act .btn{gap:8px}
 
 /* the floating top buttons sit on a soft fade from the page colour so they stay readable over content */
 body:not(.canvas-page):not(.on-home) .top::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(100% + 34px);background:linear-gradient(to bottom,var(--bg) 0,var(--bg) 52%,transparent);pointer-events:none;z-index:-1}

@@ -437,7 +437,7 @@ function scriptHtml(body, ch) {
     return m ? `<p class="s-say">${scriptInline(m[1], true, "view", ch)}</p>` : `<p class="s-do">${scriptInline(line, false, "view", ch)}</p>`;
   }).join("");
 }
-const frameCard = (f, i) => `<article class="s-frame" data-frame="${f.id}" style="--i:${i}"><header><span class="s-no">Frame ${i + 1}</span></header><div class="s-body">${scriptHtml(f.body, f.chapter_id) || `<p class="muted">Empty frame.</p>`}</div>${typeof shotRefs === "function" ? shotRefs(f.body) : ""}${isAdmin ? `<div class="s-act"><button class="btn small" type="button" data-frame-ins="above" data-fid="${f.id}">${ic("row-insert-top")}<span>Insert above</span></button><button class="btn small" type="button" data-frame-ins="below" data-fid="${f.id}">${ic("row-insert-bottom")}<span>Insert below</span></button><button class="btn small" type="button" data-frame-edit="${f.id}">${ic("pencil")}<span>Edit</span></button></div>` : ""}</article>`;
+const frameCard = (f, i) => `<article class="s-frame" data-frame="${f.id}" style="--i:${i}"><header><span class="s-no">Frame ${i + 1}</span></header><div class="s-body">${scriptHtml(f.body, f.chapter_id) || `<p class="muted">Empty frame.</p>`}</div>${typeof shotRefs === "function" ? shotRefs(f.body) : ""}</article>`;
 const frameEditor = (f, chId, ref = "") => `<form class="s-frame s-edit" data-frame-form="${f ? f.id : ""}" data-ch="${chId}" data-ref="${ref}"><div class="s-ed s-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Frame text" spellcheck="true" data-ph="What happens in this frame? Start a line with - for dialogue."></div><textarea name="body" hidden>${esc(f?.body || "")}</textarea><p class="s-hint"><span class="s-say">- Dialogue</span> · <span class="tone">(tone)</span> · description</p><div class="actions">${f ? `<button class="btn danger" type="button" data-frame-del="${f.id}">${ic("trash")}</button>` : ""}<span class="grow"></span><button class="btn" type="button" data-frame-cancel>${ic("x")}</button><button class="btn primary" type="submit" aria-label="Save frame">${ic("check")}</button></div></form>`;
 
 /* ---- script editor: what you edit is what you get ----
@@ -960,11 +960,12 @@ document.addEventListener("click", async (e) => {
   const fa = t.closest("[data-frame-add]");
   if (fa) { const box = $("#s-add"); box.innerHTML = frameEditor(null, fa.dataset.frameAdd); initScriptEd(box.querySelector("form")); return; }
   const fe = t.closest("[data-frame-edit]");
-  if (fe) { const card = fe.closest(".s-frame"), f = D.frames.find((x) => String(x.id) === fe.dataset.frameEdit); if (f) { card.outerHTML = frameEditor(f, f.chapter_id); initScriptEd(document.querySelector(`[data-frame-form="${f.id}"]`)); } return; }
+  if (fe) { frameMenuHide(); const f = D.frames.find((x) => String(x.id) === fe.dataset.frameEdit), card = document.querySelector(`.s-frame[data-frame="${fe.dataset.frameEdit}"]`); if (f && card) { card.outerHTML = frameEditor(f, f.chapter_id); initScriptEd(document.querySelector(`[data-frame-form="${f.id}"]`)); } return; }
   const fi = t.closest("[data-frame-ins]");
   if (fi) {
-    const card = fi.closest(".s-frame"), f = D.frames.find((x) => String(x.id) === fi.dataset.fid);
-    if (f) {
+    frameMenuHide();
+    const card = document.querySelector(`.s-frame[data-frame="${fi.dataset.fid}"]`), f = D.frames.find((x) => String(x.id) === fi.dataset.fid);
+    if (f && card) {
       const above = fi.dataset.frameIns === "above";
       card.insertAdjacentHTML(above ? "beforebegin" : "afterend", frameEditor(null, f.chapter_id, `${fi.dataset.frameIns}:${f.id}`));
       const form = above ? card.previousElementSibling : card.nextElementSibling;
@@ -977,9 +978,12 @@ document.addEventListener("click", async (e) => {
   const fc = t.closest(".s-frame[data-frame]");
   if (isAdmin && fc && !fc.classList.contains("s-edit") && !t.closest("a,button,input,textarea,[contenteditable],[data-place]")) {
     if (frameDrag.moved) return;
-    frameSel(fc.classList.contains("sel") ? null : fc); return;
+    const menuOpen = !$("#fr-menu")?.hidden;
+    if (fc.classList.contains("sel") && menuOpen) frameSel(null);   // second tap closes everything
+    else { frameSel(fc); frameMenuShow(fc, e.clientX, e.clientY); }
+    return;
   }
-  if (!fc) frameSel(null);
+  if (!fc && !t.closest("#fr-menu")) frameSel(null);
   const fd = t.closest("[data-frame-del]");
   if (fd) {
     if (!(await askConfirm({ title: "Delete this frame?", text: "The script text in it will be lost." }))) return;
@@ -1204,11 +1208,31 @@ initSettings();
 
 
 /* ---- script frames: select (tap), insert above / below, drag to reorder (only the selected frame can be dragged) ---- */
-const frameDrag = { moved: false };
+const frameDrag = { moved: false, on: false };
 function frameSel(card) {
   for (const c of document.querySelectorAll(".s-frame.sel")) if (c !== card) c.classList.remove("sel");
-  if (card) card.classList.add("sel");
+  if (card) card.classList.add("sel"); else frameMenuHide();
 }
+// the choice list that pops up next to a selected frame (tap or right-click)
+function frameMenuHide() { const m = $("#fr-menu"); if (m) { m.classList.remove("on"); m.hidden = true; } }
+function frameMenuShow(card, x, y) {
+  let m = $("#fr-menu");
+  if (!m) { m = document.createElement("div"); m.id = "fr-menu"; m.className = "cv-menu fr-menu"; m.hidden = true; document.body.appendChild(m); }
+  const id = card.dataset.frame;
+  m.innerHTML = `<button type="button" data-frame-ins="above" data-fid="${id}">${ic("row-insert-top")}<span>Insert above</span></button><button type="button" data-frame-ins="below" data-fid="${id}">${ic("row-insert-bottom")}<span>Insert below</span></button><button type="button" data-frame-edit="${id}">${ic("pencil")}<span>Edit</span></button>`;
+  m.hidden = false; m.classList.remove("on"); frameMenuY = scrollY;
+  const w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`;
+  m.style.top = `${Math.max(8, Math.min(y + 6, innerHeight - h - 8))}px`;
+  void m.offsetWidth; m.classList.add("on");
+}
+document.addEventListener("contextmenu", (e) => {
+  const card = isAdmin && e.target.closest?.(".s-frame[data-frame]");
+  if (!card) return;
+  e.preventDefault(); frameSel(card); frameMenuShow(card, e.clientX, e.clientY);
+});
+let frameMenuY = 0;
+addEventListener("scroll", () => { if (!frameDrag.on && Math.abs(scrollY - frameMenuY) > 12) frameMenuHide(); }, { passive: true });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.target.closest("[contenteditable],input,textarea")) frameSel(null); });
 const frameList = (ch) => D.frames.filter((f) => String(f.chapter_id) === String(ch)).sort((a, b) => Number(a.sort_order) - Number(b.sort_order) || a.id - b.id);
 // a sort_order between two neighbours (or 10 past the end)
@@ -1257,7 +1281,7 @@ document.addEventListener("pointerdown", (e) => {
     st.cy = ev.clientY;
     if (!st.on) {
       if (Math.hypot(ev.clientX - st.x, ev.clientY + scrollY - st.y) < 5) return;
-      st.on = true; frameDrag.moved = true; card.classList.add("drag");
+      st.on = true; frameDrag.moved = true; frameDrag.on = true; frameMenuHide(); card.classList.add("drag");
       cards.forEach((el) => { if (el !== card) el.classList.add("shift"); });
       try { card.setPointerCapture(e.pointerId); } catch (_) {}
       st.raf = requestAnimationFrame(loop);
@@ -1267,7 +1291,7 @@ document.addEventListener("pointerdown", (e) => {
   const end = async (ev) => {
     document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", end); document.removeEventListener("pointercancel", end);
     if (!st.on) return;
-    cancelAnimationFrame(st.raf); st.on = false;
+    cancelAnimationFrame(st.raf); st.on = false; frameDrag.on = false;
     const to = ev.type === "pointercancel" ? idx0 : st.idx;
     setTimeout(() => { frameDrag.moved = false; }, 60);
     // where every card is on screen right now (so it can glide from there into its final place)
