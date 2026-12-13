@@ -409,8 +409,8 @@ button.place-chip:hover{background:var(--hover);color:var(--ink)}
 .s-frame.sel .s-act{display:flex;animation:lift .4s var(--e) backwards}
 .s-frame.sel{border-color:var(--violet);box-shadow:0 0 0 1px var(--violet);touch-action:none;cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .s-frame.sel .s-act,.s-frame.sel .s-act *{cursor:pointer}
-.s-frame.shift{transition:transform .35s var(--e)}
-.s-frame.drag{z-index:5;cursor:grabbing;transition:none;animation:none;position:relative;background:var(--bg)}
+.s-frame.shift{transition:transform .28s var(--e)!important;will-change:transform}
+.s-frame.drag{z-index:5;cursor:grabbing;transition:background .25s var(--e),border-color .25s!important;animation:none;position:relative;background:var(--soft);border-color:var(--ink);will-change:transform}
 .s-frames .s-frame{-webkit-tap-highlight-color:transparent}
 .s-act .btn{gap:8px}
 

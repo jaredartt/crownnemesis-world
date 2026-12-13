@@ -1256,7 +1256,7 @@ document.addEventListener("pointerdown", (e) => {
   const move = (ev) => {
     st.cy = ev.clientY;
     if (!st.on) {
-      if (Math.hypot(ev.clientX - st.x, ev.clientY + scrollY - st.y) < 8) return;
+      if (Math.hypot(ev.clientX - st.x, ev.clientY + scrollY - st.y) < 5) return;
       st.on = true; frameDrag.moved = true; card.classList.add("drag");
       cards.forEach((el) => { if (el !== card) el.classList.add("shift"); });
       try { card.setPointerCapture(e.pointerId); } catch (_) {}
@@ -1269,13 +1269,23 @@ document.addEventListener("pointerdown", (e) => {
     if (!st.on) return;
     cancelAnimationFrame(st.raf); st.on = false;
     const to = ev.type === "pointercancel" ? idx0 : st.idx;
-    card.classList.remove("drag"); cards.forEach((el) => { el.classList.remove("shift"); el.style.transform = ""; });
     setTimeout(() => { frameDrag.moved = false; }, 60);
+    // where every card is on screen right now (so it can glide from there into its final place)
+    const from = cards.map((c) => c.getBoundingClientRect().top);
+    card.classList.remove("drag"); cards.forEach((el) => { el.classList.remove("shift"); el.style.transform = ""; });
+    const rest = cards.filter((c) => c !== card);
+    if (to !== idx0) {
+      rest.splice(to, 0, card); // new place in the DOM and the numbers
+      const parent = card.parentElement; rest.forEach((c) => parent.appendChild(c));
+      rest.forEach((c, i) => { const n = c.querySelector(".s-no"); if (n) n.textContent = `Frame ${i + 1}`; });
+    } else rest.splice(idx0, 0, card);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const moved = [];
+      cards.forEach((c, i) => { const dy = from[i] - c.getBoundingClientRect().top; if (Math.abs(dy) > 1) { c.style.transition = "none"; c.style.transform = `translateY(${dy}px)`; moved.push(c); } });
+      void document.body.offsetHeight;
+      moved.forEach((c) => { c.style.transition = "transform .38s cubic-bezier(.16,1,.3,1)"; c.style.transform = ""; setTimeout(() => { c.style.transition = ""; }, 420); });
+    }
     if (to === idx0) return;
-    // new place in the DOM and the numbers
-    const rest = cards.filter((c) => c !== card); rest.splice(to, 0, card);
-    const parent = card.parentElement; rest.forEach((c) => parent.appendChild(c));
-    rest.forEach((c, i) => { const n = c.querySelector(".s-no"); if (n) n.textContent = `Frame ${i + 1}`; });
     // one row changes: the moved frame gets a sort_order between its new neighbours
     const f = D.frames.find((x) => String(x.id) === card.dataset.frame), list = frameList(f.chapter_id).filter((x) => x.id !== f.id);
     const so = sortBetween(list[to - 1], list[to]);
