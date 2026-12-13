@@ -413,3 +413,6 @@ button.place-chip:hover{background:var(--hover);color:var(--ink)}
 .s-frame.drag{z-index:5;cursor:grabbing;transition:none;animation:none;position:relative;background:var(--bg)}
 .s-frames .s-frame{-webkit-tap-highlight-color:transparent}
 .s-act .btn{gap:8px}
+
+/* the floating top buttons sit on a soft fade from the page colour so they stay readable over content */
+body:not(.canvas-page):not(.on-home) .top::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(100% + 34px);background:linear-gradient(to bottom,var(--bg) 0,var(--bg) 52%,transparent);pointer-events:none;z-index:-1}
