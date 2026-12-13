@@ -516,6 +516,9 @@ function initScriptEd(form, focus = true) {
     const caret = c || { line: lines[lines.length - 1], off: lines[lines.length - 1].text.length }; // no readable caret: continue at the end
     const i = lines.indexOf(caret.line), l = caret.line;
     if (l.say && !l.text.trim()) { l.say = false; edApply(root, lines, { line: l, off: 0 }, true); return; }
+    if (caret.off === 0 && l.text) { // at the very start of a line: open a new line ABOVE it and stay on that one (an empty line only shows while you are on it)
+      const above = { say: l.say, text: "" }; lines.splice(i, 0, above); edApply(root, lines, { line: above, off: 0 }, true); return;
+    }
     const next = { say: l.say, text: l.text.slice(caret.off) }; l.text = l.text.slice(0, caret.off);
     lines.splice(i + 1, 0, next); edApply(root, lines, { line: next, off: 0 }, true);
   });
