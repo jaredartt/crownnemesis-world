@@ -246,6 +246,7 @@ function tlRender() {
     const m = TL.meas.get(id) || { w: 160, h: 48 };
     const lw = V ? 156 : m.w, lh = V ? m.h : 57;
     n.g.classList.toggle("hid", !!p.hidden);
+    if (p.hidden && n.g.classList.contains("fresh")) n.g.classList.add("nop"); // born folded away: never play the entrance animation
     n.g.classList.toggle("sel", TL.sel.has(id));
     n.g.classList.toggle("dragging", !!held?.has(id));
     if (p.hidden) {

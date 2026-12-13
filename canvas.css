@@ -22,6 +22,7 @@
 .ev-arm::after{content:"";position:absolute;left:19px;top:10px;bottom:0;width:2px;background:var(--c);transition:background-color .35s var(--e)}
 .ev-mk{z-index:5;width:16px;height:24px;background:var(--d);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);cursor:pointer;transition:transform .7s var(--e),opacity .5s var(--e),background-color .35s var(--e)}
 .evg.fresh *{transition:none!important}
+.evg.nop .ev-lab,.evg.nop .ev-mk{animation:none!important}
 .evg:not(.fresh) .ev-lab,.evg:not(.fresh) .ev-mk{animation:ev-in .8s var(--e) backwards}
 @keyframes ev-in{from{opacity:0}to{opacity:1}}
 .evg.hid .ev-lab,.evg.hid .ev-mk,.evg.hid .ev-arm{opacity:0;pointer-events:none}
