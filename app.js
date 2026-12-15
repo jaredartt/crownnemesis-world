@@ -407,12 +407,14 @@ const placeByName = (inner) => {
 };
 function scriptInline(text, say, mode, ch) {
   const edit = mode === "edit", { map, re } = nameRe();
-  const names = (t) => {
+  // men = a name mentioned in the text (description, spoken words, (tone)); otherwise it is the speaker's grey chip
+  const names = (t, men) => {
     if (!re) return esc(t);
+    const cls = men ? "men" : "who-link";
     let out = "", last = 0;
     for (const m of t.matchAll(re)) {
       const c = map.get(m[0].toLowerCase()); if (!c) continue;
-      out += esc(t.slice(last, m.index)) + (edit ? `<span class="who-link">${esc(m[0])}</span>` : `<button class="who-link" type="button" data-open="${esc(c.slug)}">${esc(m[0])}</button>`);
+      out += esc(t.slice(last, m.index)) + (edit ? `<span class="${cls}">${esc(m[0])}</span>` : `<button class="${cls}" type="button" data-open="${esc(c.slug)}">${esc(m[0])}</button>`);
       last = m.index + m[0].length;
     }
     return out + esc(t.slice(last));
@@ -423,15 +425,15 @@ function scriptInline(text, say, mode, ch) {
   let pos = 0, html = "";
   for (const part of text.split(/(\([^)]*\)|\[[^\]]*\])/)) {
     const at = pos; pos += part.length;
-    if (/^\(.*\)$/.test(part)) html += `<span class="tone">${esc(part)}</span>`;
+    if (/^\(.*\)$/.test(part)) html += `<span class="tone">${names(part, true)}</span>`;
     else if (/^\[.*\]$/.test(part)) {
       const inner = part.slice(1, -1), loc = placeByName(inner);
       html += edit ? `<span class="place-chip${loc ? "" : " nolink"}"><span class="br">[</span>${esc(inner)}<span class="br">]</span></span>`
         : loc ? `<button class="place-chip" type="button" data-place="${loc.id}" data-ep="${ch || ""}">${esc(inner)}</button>` : `<span class="place-chip nolink">${esc(inner)}</span>`;
-    } else if (cut < 0) html += say ? esc(part) : names(part);
-    else if (at > cut) html += esc(part);
+    } else if (cut < 0) html += names(part, true);
+    else if (at > cut) html += names(part, true);
     else if (at + part.length <= cut) html += names(part);
-    else html += names(part.slice(0, cut - at)) + colon + esc(part.slice(cut - at + 1));
+    else html += names(part.slice(0, cut - at)) + colon + names(part.slice(cut - at + 1), true);
   }
   return html;
 }
@@ -1229,10 +1231,11 @@ function initSettings() {
   const pop = document.createElement("div"); pop.className = "set-pop"; pop.id = "set-pop"; pop.hidden = true; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Settings");
   const seg = (key, opts) => `<div class="seg" data-set="${key}">${opts.map(([v, label, icon]) => `<button type="button" data-v="${v}">${icon ? ic(icon) : ""}<span>${label}</span></button>`).join("")}</div>`;
   pop.innerHTML = `<div class="set-row"><span class="set-l">Theme</span>${seg("theme", [["light", "Light", "sun"], ["dark", "Dark", "moon"], ["system", "System", "device-desktop"]])}</div>
-    <div class="set-row"><span class="set-l">Shot drawings</span>${seg("shots", [["show", "Show"], ["hide", "Hide"]])}</div>`;
+    <div class="set-row"><span class="set-l">Shot drawings</span>${seg("shots", [["show", "Show"], ["hide", "Hide"]])}</div>
+    <div class="set-row"><span class="set-l">Highlight names</span>${seg("names", [["on", "On"], ["off", "Off"]])}</div>`;
   document.body.appendChild(pop);
   const sync = () => {
-    const cur = { theme: localStorage.getItem("cn_theme") || "system", shots: localStorage.getItem("cn_shots") === "hide" ? "hide" : "show" };
+    const cur = { theme: localStorage.getItem("cn_theme") || "system", shots: localStorage.getItem("cn_shots") === "hide" ? "hide" : "show", names: localStorage.getItem("cn_names") === "off" ? "off" : "on" };
     for (const g of pop.querySelectorAll("[data-set]")) for (const b of g.querySelectorAll("button")) b.classList.toggle("on", b.dataset.v === cur[g.dataset.set]);
   };
   const open = (on) => { pop.hidden = !on; btn.setAttribute("aria-expanded", String(on)); if (on) sync(); };
@@ -1241,6 +1244,7 @@ function initSettings() {
     const b = e.target.closest("button[data-v]"); if (!b) return;
     const key = b.closest("[data-set]").dataset.set;
     if (key === "theme") { localStorage.setItem("cn_theme", b.dataset.v); applyTheme(); }
+    else if (key === "names") { localStorage.setItem("cn_names", b.dataset.v); document.documentElement.dataset.names = b.dataset.v; }
     else { localStorage.setItem("cn_shots", b.dataset.v); document.documentElement.dataset.shots = b.dataset.v; }
     sync();
   });
