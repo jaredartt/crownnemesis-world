@@ -60,7 +60,7 @@ const SHOT_ORDER = ["els", "ls", "cowboy", "ms", "mcu", "cu", "ecu", "high", "lo
 
 // which shots does this frame text mention? (only description lines; dialogue is never searched)
 function shotsIn(body) {
-  const text = String(body || "").split(/\n/).filter((l) => !/^\s*[-–—]/.test(l)).join(" ");
+  const text = String(body || "").split(/\n/).filter((l) => !/^\s*[-–—]/.test(l) && !(typeof speakerOf === "function" && speakerOf(l.trim()) && l.trim()[0] !== "\\")).join(" ");
   return SHOT_ORDER.filter((k) => SHOTS[k].re.test(text));
 }
 function shotRefs(body) {

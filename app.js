@@ -435,21 +435,36 @@ function scriptInline(text, say, mode, ch) {
   }
   return html;
 }
-// Lines that start with a hyphen are dialogue (blue); everything else is description (black).
+// A line is dialogue when it starts with "Name:" (the old "- Name: text" still works too), a leading "\" forces description.
+// The name is 1-2 capitalised words (or any known character, any case), optionally followed by a (tone), then ":".
+// Commas, digits and long phrases are never a name, so "Medium shot of Mako, crossed arms: ..." and "10:30" stay description.
+function speakerOf(text) {
+  const blank = String(text || "").replace(/\([^)]*\)|\[[^\]]*\]/g, (m) => " ".repeat(m.length));
+  const i = blank.indexOf(":");
+  if (i < 1 || i > 40) return null;
+  const head = blank.slice(0, i).trim();
+  if (!/^\p{L}[\p{L}'’.\-]*(?:\s+[\p{L}'’.\-]+){0,2}$/u.test(head)) return null;
+  const known = D.characters && nameRe().map.has(head.toLowerCase());
+  if (!known && !(/^\p{Lu}/u.test(head) && head.split(/\s+/).length <= 2)) return null;
+  return head;
+}
+// Lines that are dialogue are blue; everything else is description (black).
 function scriptHtml(body, ch) {
   return String(body || "").split(/\n/).map((raw) => {
     const line = raw.trim();
     if (!line) return "";
     const m = line.match(/^[-–—]\s*(.*)$/);
-    return m ? `<p class="s-say">${scriptInline(m[1], true, "view", ch)}</p>` : `<p class="s-do">${scriptInline(line, false, "view", ch)}</p>`;
+    if (m) return `<p class="s-say">${scriptInline(m[1], true, "view", ch)}</p>`;
+    if (line[0] === "\\") return `<p class="s-do">${scriptInline(line.slice(1).trim(), false, "view", ch)}</p>`;
+    return speakerOf(line) ? `<p class="s-say">${scriptInline(line, true, "view", ch)}</p>` : `<p class="s-do">${scriptInline(line, false, "view", ch)}</p>`;
   }).join("");
 }
 const frameCard = (f, i) => `<article class="s-frame" data-frame="${f.id}" style="--i:${i}"><header><span class="s-no">Frame ${i + 1}</span></header><div class="s-body">${scriptHtml(f.body, f.chapter_id) || `<p class="muted">Empty frame.</p>`}</div>${typeof shotRefs === "function" ? shotRefs(f.body) : ""}</article>`;
-const frameEditor = (f, chId, ref = "") => `<form class="s-frame s-edit" data-frame-form="${f ? f.id : ""}" data-ch="${chId}" data-ref="${ref}"><div class="s-ed s-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Frame text" spellcheck="true" data-ph="What happens in this frame? Start a line with - for dialogue."></div><textarea name="body" hidden>${esc(f?.body || "")}</textarea><p class="s-hint"><span class="s-say">- Dialogue</span> · <span class="tone">(tone)</span> · description</p><div class="actions">${f ? `<button class="btn danger" type="button" data-frame-del="${f.id}">${ic("trash")}</button>` : ""}<span class="grow"></span><button class="btn" type="button" data-frame-cancel>${ic("x")}</button><button class="btn primary" type="submit" aria-label="Save frame">${ic("check")}</button></div></form>`;
+const frameEditor = (f, chId, ref = "") => `<form class="s-frame s-edit" data-frame-form="${f ? f.id : ""}" data-ch="${chId}" data-ref="${ref}"><div class="s-ed s-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Frame text" spellcheck="true" data-ph="What happens in this frame? Write a name and : for dialogue."></div><textarea name="body" hidden>${esc(f?.body || "")}</textarea><p class="s-hint"><span class="s-say">Name: Dialogue</span> · <span class="tone">(tone)</span> · description</p><div class="actions">${f ? `<button class="btn danger" type="button" data-frame-del="${f.id}">${ic("trash")}</button>` : ""}<span class="grow"></span><button class="btn" type="button" data-frame-cancel>${ic("x")}</button><button class="btn primary" type="submit" aria-label="Save frame">${ic("check")}</button></div></form>`;
 
 /* ---- script editor: what you edit is what you get ----
-   A contenteditable that shows the frame exactly as it is rendered (dialogue bar, grey (tone), name chips). A line that starts with "- "
-   becomes a dialogue line (the dash is consumed); Backspace at the start of a dialogue line turns it back into description.
+   A contenteditable that shows the frame exactly as it is rendered (dialogue bar, grey (tone), name chips). A line that starts with "Name:" (or the old "- ")
+   becomes a dialogue line; Backspace at the start of a dialogue line turns it back into description.
    The plain text ("- Name: text" per line) is kept in the hidden textarea, which is what gets saved. */
 const edInline = (text, say) => scriptInline(text, say, "edit");
 // read the editor's DOM (whatever the browser made of it) into lines + the caret position {line, off}
@@ -458,7 +473,7 @@ function edRead(root) {
   const an = inside ? sel.anchorNode : null, ao = inside ? sel.anchorOffset : 0;
   const lines = []; let cur = null, caret = null;
   let pend = false;
-  const begin = (say) => { cur = { say, text: "" }; lines.push(cur); if (pend) { pend = false; caret = { line: cur, off: 0 }; } };
+  const begin = (say, raw) => { cur = { say, raw: !!raw, text: "" }; lines.push(cur); if (pend) { pend = false; caret = { line: cur, off: 0 }; } };
   const mark = () => { if (!cur) { if (lines.length) cur = lines[lines.length - 1]; else begin(false); } caret = { line: cur, off: cur.text.length }; };
   const walk = (node) => {
     const kids = node.childNodes;
@@ -472,7 +487,7 @@ function edRead(root) {
         const next = k.nextSibling;
         if (next && !(next.nodeType === 3 && !next.data) && !(next.nodeName === "BR" && !next.nextSibling)) { const say = cur ? cur.say : false; cur = null; begin(say); }
       } else if (k.nodeType === 1) {
-        if (/^(P|DIV|LI)$/.test(k.nodeName)) { begin(k.classList.contains("s-say")); walk(k); cur = null; }
+        if (/^(P|DIV|LI)$/.test(k.nodeName)) { begin(k.classList.contains("s-say"), k.classList.contains("s-raw")); walk(k); cur = null; }
         else walk(k);
       }
     }
@@ -492,18 +507,22 @@ function edPlace(root, idx, off) {
 }
 function edApply(root, lines, caret, force) {
   let ci = caret ? lines.indexOf(caret.line) : -1, co = caret ? caret.off : 0;
-  for (const l of lines) if (!l.say) { const m = l.text.match(/^[-–—]\s+/); if (m) { l.say = true; l.text = l.text.slice(m[0].length); if (l === caret?.line) co = Math.max(0, co - m[0].length); } }
+  for (const l of lines) if (!l.say) {
+    const m = l.text.match(/^[-–—]\s+/);
+    if (m) { l.say = true; l.raw = false; l.text = l.text.slice(m[0].length); if (l === caret?.line) co = Math.max(0, co - m[0].length); }
+    else if (!l.raw && speakerOf(l.text)) l.say = true; // "Name:" makes a dialogue line
+  }
   // blank lines stay while you edit (so Enter always does something); they are dropped from the saved text below
   const keep = lines;
-  const html = keep.length ? keep.map((l) => `<p class="${l.say ? "s-say" : "s-do"}">${l.text ? edInline(l.text, l.say) : "<br>"}</p>`).join("") : `<p class="s-do"><br></p>`;
+  const html = keep.length ? keep.map((l) => `<p class="${l.say ? "s-say" : l.raw ? "s-do s-raw" : "s-do"}">${l.text ? edInline(l.text, l.say) : "<br>"}</p>`).join("") : `<p class="s-do"><br></p>`;
   const changed = force || root.innerHTML.replace(/(place-chip[^"]*?) on"/g, '$1"') !== html;
   if (changed) { root.innerHTML = html; if (ci >= 0) edPlace(root, ci, co); }
   root.classList.toggle("is-empty", !keep.some((l) => l.text.trim() || l.say) && keep.length <= 1); // the hint goes away as soon as you start a dialogue line
-  const form = root.closest("form"); if (form) form.elements.body.value = keep.filter((l) => l.text.trim()).map((l) => (l.say ? "- " : "") + l.text.trim()).join("\n");
+  const form = root.closest("form"); if (form) form.elements.body.value = keep.filter((l) => l.text.trim()).map((l) => (l.say ? "- " : l.raw && speakerOf(l.text) ? "\\" : "") + l.text.trim()).join("\n");
 }
 function initScriptEd(form, focus = true) {
   const root = form.querySelector(".s-ed"); if (!root) return;
-  const initial = form.elements.body.value.split(/\n/).map((raw) => { const t = raw.trim(), m = t.match(/^[-–—]\s*(.*)$/); return { say: !!m, text: m ? m[1] : t }; }).filter((l) => l.text);
+  const initial = form.elements.body.value.split(/\n/).map((raw) => { const t = raw.trim(), m = t.match(/^[-–—]\s*(.*)$/); if (m) return { say: true, text: m[1] }; if (t[0] === "\\") return { say: false, raw: true, text: t.slice(1).trim() }; return { say: false, text: t }; }).filter((l) => l.text);
   edApply(root, initial, null, true);
   let composing = false;
   const sync = () => { if (composing) return; const { lines, caret } = edRead(root); edApply(root, lines, caret); };
@@ -525,7 +544,7 @@ function initScriptEd(form, focus = true) {
     if (caret.off === 0 && l.text) { // at the very start of a line: open a new line ABOVE it and stay on that one (an empty line only shows while you are on it)
       const above = { say: l.say, text: "" }; lines.splice(i, 0, above); edApply(root, lines, { line: above, off: 0 }, true); return;
     }
-    const next = { say: l.say, text: l.text.slice(caret.off) }; l.text = l.text.slice(0, caret.off);
+    const rest = l.text.slice(caret.off), next = { say: rest ? l.say : false, text: rest }; l.text = l.text.slice(0, caret.off); // Enter at the end starts a plain line: type "Name:" to make it dialogue
     lines.splice(i + 1, 0, next); edApply(root, lines, { line: next, off: 0 }, true);
   });
   root.addEventListener("keydown", (e) => {
@@ -533,7 +552,7 @@ function initScriptEd(form, focus = true) {
     const sel = getSelection();
     if (e.key === "Backspace" && sel.isCollapsed) {
       const { lines, caret } = edRead(root);
-      if (caret && caret.off === 0 && caret.line.say) { e.preventDefault(); caret.line.say = false; edApply(root, lines, caret, true); }
+      if (caret && caret.off === 0 && caret.line.say) { e.preventDefault(); caret.line.say = false; caret.line.raw = true; edApply(root, lines, caret, true); }
     }
   });
   root.addEventListener("focus", () => { if (!root.firstElementChild) edApply(root, [], null, true); });
