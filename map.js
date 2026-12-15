@@ -83,7 +83,8 @@ function mpReady(img) {
   img.style.width = `${MP.size.w}px`; img.style.height = `${MP.size.h}px`;
   img.classList.add("in");
   mpPins();
-  mpFit(true);
+  if (MP.keep) { MP.vp.set(MP.keep.x, MP.keep.y, MP.keep.k); MP.keep = null; } else mpFit(true); // keep pan/zoom when live sync redraws
+
   if (MP.focus) setTimeout(mpFocus, 250);
 }
 function mpFit(first) {

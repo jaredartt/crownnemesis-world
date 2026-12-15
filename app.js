@@ -55,7 +55,14 @@ async function accessToken() {
   }
 }
 
-async function api(path, { method = "GET", body, headers = {} } = {}) {
+// Counts this page's own writes in flight, so live sync (sync.js) never redraws in the middle of a save.
+const WRITES = { n: 0, last: 0 };
+async function api(path, opts = {}) {
+  if ((opts.method || "GET") === "GET") return apiCall(path, opts);
+  WRITES.n++;
+  try { return await apiCall(path, opts); } finally { WRITES.n--; WRITES.last = Date.now(); }
+}
+async function apiCall(path, { method = "GET", body, headers = {} } = {}) {
   const t = await accessToken();
   const h = { apikey: SUPABASE_KEY, ...(t ? { Authorization: `Bearer ${t}` } : {}), ...headers };
   let payload = body;
@@ -809,6 +816,7 @@ async function refresh(animate = false) {
     const c = slug && D.slug[slug];
     if (c) $("#sheet-body").innerHTML = sheetHtml(c); else sheet.close();
   }
+  window.syncShown?.();
 }
 
 async function saveEditor(form) {
@@ -1161,7 +1169,7 @@ window.addEventListener("hashchange", route);
     if (hadSession && !session) setTimeout(() => toast("Your sign-in expired. Sign in again (top-right) to edit.", true), 1200);
     await Promise.all([load(), checkAdmin()]);
     if (isAdmin) await load(); // reload with the admin token so private notes are included
-    setAcct(); $("#back").hidden = navStack.length < 2; route();
+    setAcct(); $("#back").hidden = navStack.length < 2; route(); window.syncShown?.();
   } catch (err) {
     view.setAttribute("aria-busy", "false");
     view.innerHTML = `<div class="wrap"><div class="empty"><p>The world could not load. Refresh to try again. (${esc(err.message)})</p></div></div>`;
