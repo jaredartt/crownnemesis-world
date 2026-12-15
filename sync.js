@@ -9,6 +9,7 @@ const SYNC_TOPIC = "realtime:site";
 
 const syncSig = () => JSON.stringify([D.characters, D.locations, D.gods, D.crowns, D.relationships, D.chapters, D.events, D.notes, D.images, D.cc, D.versions, D.fragments, D.steps, D.ecc, D.maps, D.pins, D.lvers, D.cplaces, D.frames, D.set]);
 window.syncShown = () => { SYNC.shown = syncSig(); };
+window.syncClean = () => SYNC.shown === syncSig();
 
 // Safe moment to redraw? (finger/mouse down, typing, pop-ups, selections, drags and our own unfinished writes all say "wait")
 function syncBusy() {

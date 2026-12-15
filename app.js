@@ -1000,7 +1000,8 @@ document.addEventListener("click", async (e) => {
     }
     return;
   }
-  if (t.closest("[data-frame-cancel]")) { renderSection(); return; }
+  const fcx = t.closest("[data-frame-cancel]");
+  if (fcx) { frameClose(fcx.closest("form.s-edit")); return; }
   // tap a frame (admin): select it, tap again or tap elsewhere to unselect. Only a selected frame can be dragged.
   const fc = t.closest(".s-frame[data-frame]");
   if (isAdmin && fc && !fc.classList.contains("s-edit") && !t.closest("a,button,input,textarea,[contenteditable],[data-place]")) {
@@ -1014,7 +1015,7 @@ document.addEventListener("click", async (e) => {
   const fd = t.closest("[data-frame-del]");
   if (fd) {
     if (!(await askConfirm({ title: "Delete this frame?", text: "The script text in it will be lost." }))) return;
-    try { await db.remove("script_frames", Number(fd.dataset.frameDel)); await refresh(); toast("Frame deleted"); } catch (err) { toast(err.message, true); }
+    try { const fid = Number(fd.dataset.frameDel), chId = D.frames.find((x) => x.id === fid)?.chapter_id; await db.remove("script_frames", fid); localChange(() => { D.frames = D.frames.filter((x) => x.id !== fid); }); fd.closest("form.s-edit")?.remove(); frameRenum(chId); toast("Frame deleted"); } catch (err) { toast(err.message, true); }
     return;
   }
   if (t.closest("#close") || t === sheet) { sheet.close(); return; }
@@ -1143,9 +1144,9 @@ document.addEventListener("submit", async (e) => {
       const body = form.elements.body.value.trim();
       if (!body) { toast("Write something first", true); return; }
       const id = form.dataset.frameForm;
-      if (id) await db.update("script_frames", Number(id), { body, updated_at: new Date().toISOString() });
-      else await db.insert("script_frames", { chapter_id: Number(form.dataset.ch), body, sort_order: frameSortFor(form.dataset.ch, form.dataset.ref) });
-      await refresh(); toast("Saved");
+      const row = id ? await db.update("script_frames", Number(id), { body, updated_at: new Date().toISOString() })
+        : await db.insert("script_frames", { chapter_id: Number(form.dataset.ch), body, sort_order: frameSortFor(form.dataset.ch, form.dataset.ref) });
+      frameSaved(form, row); toast("Saved");
     } else if (form.id === "premise-form") {
       await db.setting("premise", form.elements.premise.value.trim());
       editor.close(); await refresh(); toast("Saved");
@@ -1269,10 +1270,38 @@ function sortBetween(prev, next) {
   if (next) return Number(next.sort_order) - 10;
   return 10;
 }
+/* ---- frame editors are independent: saving, cancelling or deleting one only touches that frame (other open editors keep their text) ---- */
+function localChange(fn) { const clean = window.syncClean?.(); fn(); if (clean) window.syncShown?.(); } // keep live sync in step with our own edits
+const frameEl = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); const el = t.content.firstElementChild; el.style.animation = "none"; return el; };
+const addFrameBtn = (ch) => `<button class="btn primary" type="button" data-frame-add="${ch}">${ic("plus")} Add frame</button>`;
+function frameRenum(ch) { // "Frame N" labels and the count follow the saved order; open editors are left alone
+  const list = frameList(ch);
+  list.forEach((f, i) => { const c = document.querySelector(`.s-frame[data-frame="${f.id}"]`); if (c) { c.style.setProperty("--i", i); const n = c.querySelector(".s-no"); if (n) n.textContent = `Frame ${i + 1}`; } });
+  const cnt = document.querySelector(".page-head .count"); if (cnt && ui.ep && String(ui.ep) === String(ch)) cnt.textContent = plural(list.length, "frame", "frames");
+}
+function frameClose(form) { // X: drop this editor only
+  if (!form) return;
+  const box = form.closest("#s-add");
+  if (box) { box.innerHTML = addFrameBtn(form.dataset.ch); return; }
+  const f = form.dataset.frameForm && D.frames.find((x) => String(x.id) === form.dataset.frameForm);
+  if (f) form.replaceWith(frameEl(frameCard(f, frameList(f.chapter_id).findIndex((x) => x.id === f.id)))); else form.remove();
+}
+function frameSaved(form, row) { // check: swap this editor for the saved frame
+  localChange(() => {
+    const i = D.frames.findIndex((x) => x.id === row.id);
+    if (i >= 0) D.frames[i] = { ...D.frames[i], ...row }; else D.frames.push(row);
+  });
+  const card = frameEl(frameCard(D.frames.find((x) => x.id === row.id) || row, 0));
+  const box = form.closest("#s-add");
+  if (box) { document.querySelector(".s-frames")?.appendChild(card); box.innerHTML = addFrameBtn(row.chapter_id); }
+  else form.replaceWith(card);
+  frameRenum(row.chapter_id);
+}
 function frameSortFor(ch, ref) {
   const list = frameList(ch), m = String(ref || "").match(/^(above|below):(\d+)$/);
   if (!m) return list.length ? Number(list[list.length - 1].sort_order) + 10 : 10;
   const i = list.findIndex((f) => String(f.id) === m[2]);
+  if (i < 0) return list.length ? Number(list[list.length - 1].sort_order) + 10 : 10;
   return m[1] === "above" ? sortBetween(list[i - 1], list[i]) : sortBetween(list[i], list[i + 1]);
 }
 document.addEventListener("pointerdown", (e) => {
