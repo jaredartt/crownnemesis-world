@@ -525,10 +525,26 @@ function initScriptEd(form, focus = true) {
   const initial = form.elements.body.value.split(/\n/).map((raw) => { const t = raw.trim(), m = t.match(/^[-–—]\s*(.*)$/); if (m) return { say: true, text: m[1] }; if (t[0] === "\\") return { say: false, raw: true, text: t.slice(1).trim() }; return { say: false, text: t }; }).filter((l) => l.text);
   edApply(root, initial, null, true);
   let composing = false;
-  const sync = () => { if (composing) return; const { lines, caret } = edRead(root); edApply(root, lines, caret); };
+  // Just typed the ":" that ends a speaker's name -> put the space after it right away, so the words never touch the name
+  const spaceAfterName = (caret) => {
+    const l = caret?.line; if (!l || l.raw) return;
+    const blank = l.text.replace(/\([^)]*\)|\[[^\]]*\]/g, (m) => " ".repeat(m.length)), i = blank.indexOf(":");
+    if (i < 1 || caret.off !== i + 1 || l.text[i + 1] === " " || !(l.say || speakerOf(l.text))) return;
+    l.text = l.text.slice(0, i + 1) + " " + l.text.slice(i + 1); caret.off++;
+  };
+  const sync = (ev) => {
+    if (composing) return;
+    const { lines, caret } = edRead(root);
+    if (ev && String(ev.data || "").slice(-1) === ":") spaceAfterName(caret);
+    else if (ev && ev.data === " " && caret?.line && !caret.line.raw) { // you typed your own space after the automatic one: keep just one
+      const l = caret.line, i = l.text.replace(/\([^)]*\)|\[[^\]]*\]/g, (m) => " ".repeat(m.length)).indexOf(":");
+      if (i > 0 && caret.off === i + 3 && l.text[i + 1] === " " && l.text[i + 2] === " " && (l.say || speakerOf(l.text))) { l.text = l.text.slice(0, i + 2) + l.text.slice(i + 3); caret.off--; }
+    }
+    edApply(root, lines, caret);
+  };
   root.addEventListener("input", sync);
   root.addEventListener("compositionstart", () => { composing = true; });
-  root.addEventListener("compositionend", () => { composing = false; sync(); });
+  root.addEventListener("compositionend", (e) => { composing = false; sync(e); });
   root.addEventListener("paste", (e) => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData("text/plain").replace(/\r/g, ""); document.execCommand("insertText", false, t); });
   // Enter: handled on beforeinput (reliable in Safari and on phone keyboards, where keydown can be a generic "Process" key)
   root.addEventListener("beforeinput", (e) => {
