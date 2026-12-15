@@ -106,7 +106,6 @@ but Miah just died). Offer help structuring the lore: his is thin, so propose st
 ## Privacy: Jared does not care (Dec 2026)
 The site is only for Jared and he does not mind if anyone sees it. Everything is shown: set `is_public = true` on every new note
 (decisions, spoilers, to-dos, meta). No need to hide spoilers such as Roy's role. Also keep replies SHORT (about half a phone screen, no long bullet lists).
-**HARD RULE (Jared, Dec 2026): never write more than 3 sentences to him per message.** Say only what changed, whether it was tested (and that it was not tested on his devices/Safari when true), and anything he must do (e.g. hard refresh). No recaps, no lists. Also stored as a `meta` note in the database.
 
 ## Dark mode and timeline tools
 - Dark mode follows the device (`prefers-color-scheme`). All colours go through CSS variables in `style.css` (`--bg`, `--ink`, `--soft`, `--line`, `--glass`, `--dot`…); the dark values are in the `@media (prefers-color-scheme:dark)` block at the end of `style.css`. Never hard-code `#fff`/`#000` for surfaces or text (only white text on coloured labels, and `#000` inside CSS masks).
