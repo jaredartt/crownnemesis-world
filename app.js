@@ -520,7 +520,33 @@ function edApply(root, lines, caret, force) {
   const changed = force || root.innerHTML.replace(/(place-chip[^"]*?) on"/g, '$1"') !== html;
   if (changed) { root.innerHTML = html; if (ci >= 0) edPlace(root, ci, co); }
   root.classList.toggle("is-empty", !keep.some((l) => l.text.trim() || l.say) && keep.length <= 1); // the hint goes away as soon as you start a dialogue line
+  edPush(root, keep, ci, co);
   const form = root.closest("form"); if (form) form.elements.body.value = keep.filter((l) => l.text.trim()).map((l) => (l.say ? "- " : l.raw && speakerOf(l.text) ? "\\" : "") + l.text.trim()).join("\n");
+}
+/* ---- undo / redo inside a frame editor (Cmd/Ctrl+Z, Cmd+Shift+Z, Cmd/Ctrl+Y). The editor redraws its own HTML, which wipes the browser's
+   built-in undo, so it keeps its own history: a snapshot of the lines + caret, grouped so a burst of typing is one step. ---- */
+function edPush(root, lines, ci, co) {
+  if (root._silent) return;
+  const l = lines.map((x) => ({ s: !!x.say, r: !!x.raw, t: x.text })), key = JSON.stringify(l);
+  const struct = l.length + ":" + l.map((x) => (x.s ? 1 : 0)).join("");
+  const h = root._h || (root._h = { u: [], r: [], cur: null, t: 0 });
+  const snap = { l, key, struct, ci, co };
+  if (!h.cur) { h.cur = snap; return; }
+  if (h.cur.key === key) { h.cur.ci = ci; h.cur.co = co; return; } // caret moved only
+  const now = Date.now(), changed = struct !== h.cur.struct;
+  if (now - h.t > 900 || changed) h.u.push(h.cur); // a pause, or Enter / a line becoming dialogue, starts a new step
+  if (h.u.length > 200) h.u.shift();
+  h.cur = snap; h.r = [];
+  h.t = changed ? 0 : now; // typing right after Enter etc. is its own step
+}
+function edHistory(root, dir) {
+  const h = root._h; if (!h || !h.cur) return;
+  const from = dir === "undo" ? h.u : h.r, to = dir === "undo" ? h.r : h.u;
+  if (!from.length) return;
+  to.push(h.cur); h.cur = from.pop(); h.t = 0;
+  const lines = h.cur.l.map((x) => ({ say: x.s, raw: x.r, text: x.t }));
+  root._silent = true;
+  try { edApply(root, lines, h.cur.ci >= 0 ? { line: lines[h.cur.ci], off: h.cur.co } : null, true); } finally { root._silent = false; }
 }
 function initScriptEd(form, focus = true) {
   const root = form.querySelector(".s-ed"); if (!root) return;
@@ -550,6 +576,7 @@ function initScriptEd(form, focus = true) {
   root.addEventListener("paste", (e) => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData("text/plain").replace(/\r/g, ""); document.execCommand("insertText", false, t); });
   // Enter: handled on beforeinput (reliable in Safari and on phone keyboards, where keydown can be a generic "Process" key)
   root.addEventListener("beforeinput", (e) => {
+    if (e.inputType === "historyUndo" || e.inputType === "historyRedo") { e.preventDefault(); edHistory(root, e.inputType === "historyUndo" ? "undo" : "redo"); return; } // Edit menu, phone keyboards, shake
     if (e.inputType !== "insertParagraph" && e.inputType !== "insertLineBreak") return;
     e.preventDefault();
     const sel = getSelection();
@@ -566,6 +593,9 @@ function initScriptEd(form, focus = true) {
     lines.splice(i + 1, 0, next); edApply(root, lines, { line: next, off: 0 }, true);
   });
   root.addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y")) {
+      e.preventDefault(); edHistory(root, e.key.toLowerCase() === "y" || e.shiftKey ? "redo" : "undo"); return;
+    }
     if (e.isComposing) return;
     const sel = getSelection();
     if (e.key === "Backspace" && sel.isCollapsed) {
@@ -1033,7 +1063,8 @@ document.addEventListener("click", async (e) => {
   const fd = t.closest("[data-frame-del]");
   if (fd) {
     if (!(await askConfirm({ title: "Delete this frame?", text: "The script text in it will be lost." }))) return;
-    try { const fid = Number(fd.dataset.frameDel), chId = D.frames.find((x) => x.id === fid)?.chapter_id; await db.remove("script_frames", fid); localChange(() => { D.frames = D.frames.filter((x) => x.id !== fid); }); fd.closest("form.s-edit")?.remove(); frameRenum(chId); toast("Frame deleted"); } catch (err) { toast(err.message, true); }
+    const dBefore = tlSnap();
+    try { const fid = Number(fd.dataset.frameDel), chId = D.frames.find((x) => x.id === fid)?.chapter_id; await db.remove("script_frames", fid); localChange(() => { D.frames = D.frames.filter((x) => x.id !== fid); }); fd.closest("form.s-edit")?.remove(); frameRenum(chId); toast("Frame deleted"); await tlCommit("Delete frame", dBefore); } catch (err) { toast(err.message, true); }
     return;
   }
   if (t.closest("#close") || t === sheet) { sheet.close(); return; }
@@ -1147,6 +1178,7 @@ document.addEventListener("submit", async (e) => {
   e.preventDefault();
   const btn = form.querySelector('[type="submit"]');
   if (btn) btn.disabled = true;
+  const fBefore = form.dataset.frameForm !== undefined && isAdmin ? tlSnap() : null; // so the frame change can be undone (Cmd+Z / Ctrl+Z)
   try {
     if (form.id === "ed-form") {
       if (!form.reportValidity()) return;
@@ -1165,6 +1197,7 @@ document.addEventListener("submit", async (e) => {
       const row = id ? await db.update("script_frames", Number(id), { body, updated_at: new Date().toISOString() })
         : await db.insert("script_frames", { chapter_id: Number(form.dataset.ch), body, sort_order: frameSortFor(form.dataset.ch, form.dataset.ref) });
       frameSaved(form, row); toast("Saved");
+      await tlCommit(id ? "Edit frame" : "Add frame", fBefore);
     } else if (form.id === "premise-form") {
       await db.setting("premise", form.elements.premise.value.trim());
       editor.close(); await refresh(); toast("Saved");
@@ -1317,6 +1350,16 @@ function frameSaved(form, row) { // check: swap this editor for the saved frame
   else form.replaceWith(card);
   frameRenum(row.chapter_id);
 }
+document.addEventListener("keydown", async (e) => {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+  const k = e.key.toLowerCase(); if (k !== "z" && k !== "y") return;
+  if (cur !== "episodes" || !isAdmin || e.isComposing) return; // the timeline has its own handler (tlKey)
+  if (e.target.closest?.("input,textarea,select,[contenteditable]") || editor.open || document.querySelector("dialog[open]:not(#sheet), .s-edit")) return;
+  e.preventDefault();
+  if (TLH.busy) return;
+  await tlhStep(k === "y" || e.shiftKey ? "redo" : "undo");
+  const y = scrollY; view.classList.add("no-anim"); frameSel(null); renderSection(); scrollTo(0, y); window.syncShown?.();
+});
 function frameSortFor(ch, ref) {
   const list = frameList(ch), m = String(ref || "").match(/^(above|below):(\d+)$/);
   if (!m) return list.length ? Number(list[list.length - 1].sort_order) + 10 : 10;

@@ -788,6 +788,7 @@ async function tlReloadScope() {
 }
 function tlhLoad() {
   if (TLH.saving) return;
+  TLH.loaded = true;
   try { const j = JSON.parse(D.set?.timeline_history || "{}"); TLH.undo = Array.isArray(j.u) ? j.u : []; TLH.redo = Array.isArray(j.r) ? j.r : []; } catch { TLH.undo = []; TLH.redo = []; }
 }
 function tlhSave() {
@@ -799,6 +800,7 @@ function tlhSave() {
 // Call after a change has been written to the database. `before` comes from tlSnap() taken before the change.
 async function tlCommit(label, before) {
   if (!isAdmin || !before) return;
+  if (!TLH.loaded) tlhLoad(); // the history may not have been read yet (e.g. a frame saved on the Episodes page)
   try {
     await tlReloadScope();
     const ch = tlDiff(before, tlSnap());
@@ -823,6 +825,7 @@ function tlhButtons() {
 async function tlhStep(dir) {
   if (TLH.busy) return;
   if (!isAdmin) { toast(session ? "This account can't edit yet." : "Sign in (top-right) to undo or redo.", true); return; }
+  if (!TLH.loaded) tlhLoad();
   const from = dir === "undo" ? TLH.undo : TLH.redo;
   const step = from[from.length - 1]; if (!step) return;
   TLH.busy = true; tlhUI(); TL.sel.clear(); hideMenu();
