@@ -560,7 +560,7 @@ function initScriptEd(form, focus = true) {
     const i = lines.indexOf(caret.line), l = caret.line;
     if (l.say && !l.text.trim()) { l.say = false; edApply(root, lines, { line: l, off: 0 }, true); return; }
     if (caret.off === 0 && l.text) { // at the very start of a line: open a new line ABOVE it and stay on that one (an empty line only shows while you are on it)
-      const above = { say: l.say, text: "" }; lines.splice(i, 0, above); edApply(root, lines, { line: above, off: 0 }, true); return;
+      const above = { say: false, text: "" }; lines.splice(i, 0, above); /* the new line above is plain; the dialogue line keeps its dialogue */ edApply(root, lines, { line: above, off: 0 }, true); return;
     }
     const rest = l.text.slice(caret.off), next = { say: rest ? l.say : false, text: rest }; l.text = l.text.slice(0, caret.off); // Enter at the end starts a plain line: type "Name:" to make it dialogue
     lines.splice(i + 1, 0, next); edApply(root, lines, { line: next, off: 0 }, true);
