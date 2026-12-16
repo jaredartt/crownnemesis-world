@@ -1,32 +1,32 @@
 [
   {
-    "chapter_id": 3,
+    "chapter_id": null,
     "color": "yellow",
     "created_at": "2026-12-11T23:57:03.777528+00:00",
     "description": null,
     "era": null,
     "icon": "trees",
     "id": 7,
-    "lift": -71,
+    "lift": 60,
     "location_id": 10,
-    "sort_order": 75,
+    "sort_order": 115,
     "title": "Nemesis appears in Namiria’s forest",
-    "updated_at": "2026-12-13T11:00:54.533434+00:00",
+    "updated_at": "2026-12-15T07:27:01.699656+00:00",
     "when_label": null
   },
   {
-    "chapter_id": 3,
+    "chapter_id": null,
     "color": "blue",
     "created_at": "2026-12-11T23:57:31.580993+00:00",
     "description": null,
     "era": null,
     "icon": "trees",
     "id": 8,
-    "lift": 60,
+    "lift": -124,
     "location_id": 10,
-    "sort_order": 85,
+    "sort_order": 105,
     "title": "Nemesis meets Mako",
-    "updated_at": "2026-12-13T11:00:44.150805+00:00",
+    "updated_at": "2026-12-15T07:26:58.763682+00:00",
     "when_label": null
   }
 ]
