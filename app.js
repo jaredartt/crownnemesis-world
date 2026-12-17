@@ -461,7 +461,20 @@ function scriptHtml(body, ch) {
     return speakerOf(line) ? `<p class="s-say">${scriptInline(line, true, "view", ch)}</p>` : `<p class="s-do">${scriptInline(line, false, "view", ch)}</p>`;
   }).join("");
 }
-const frameCard = (f, i) => `<article class="s-frame" data-frame="${f.id}" style="--i:${i}"><header><span class="s-no">Frame ${i + 1}</span></header><div class="s-body">${scriptHtml(f.body, f.chapter_id) || `<p class="muted">Empty frame.</p>`}</div>${typeof shotRefs === "function" ? shotRefs(f.body) : ""}</article>`;
+/* story parts: each frame has a number (script_frames.chunk). The rhombus next to "Frame N" shows it; it is an outline, and every time the number changes along the episode it flips between outline and solid. */
+const chunkOf = (f) => Math.max(1, Number(f?.chunk) || 1);
+function chunkRuns(ch) { // frame id -> { n: part number, solid: this run is a solid rhombus }
+  const m = new Map(); let run = 0, prev = null;
+  for (const f of frameList(ch)) { const n = chunkOf(f); if (prev === null || n !== prev) run++; prev = n; m.set(f.id, { n, solid: run % 2 === 0 }); }
+  return m;
+}
+function chunkMark(f) {
+  const c = chunkRuns(f.chapter_id).get(f.id) || { n: chunkOf(f), solid: false }, cls = `s-ck${c.solid ? " on" : ""}`;
+  return isAdmin
+    ? `<button type="button" class="${cls}" data-chunk="${f.id}" aria-label="Story part ${c.n}, tap to change"><span>${c.n}</span></button>`
+    : `<span class="${cls}" aria-label="Story part ${c.n}"><span>${c.n}</span></span>`;
+}
+const frameCard = (f, i) => `<article class="s-frame" data-frame="${f.id}" style="--i:${i}"><header><span class="s-hd">${chunkMark(f)}<span class="s-no">Frame ${i + 1}</span></span></header><div class="s-body">${scriptHtml(f.body, f.chapter_id) || `<p class="muted">Empty frame.</p>`}</div>${typeof shotRefs === "function" ? shotRefs(f.body) : ""}</article>`;
 const frameEditor = (f, chId, ref = "") => `<form class="s-frame s-edit" data-frame-form="${f ? f.id : ""}" data-ch="${chId}" data-ref="${ref}"><div class="s-ed s-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Frame text" spellcheck="true" data-ph="What happens in this frame? Write a name and : for dialogue."></div><textarea name="body" hidden>${esc(f?.body || "")}</textarea><p class="s-hint"><span class="s-say">Name: Dialogue</span> · <span class="tone">(tone)</span> · description</p><div class="actions">${f ? `<button class="btn danger" type="button" data-frame-del="${f.id}">${ic("trash")}</button>` : ""}<span class="grow"></span><button class="btn" type="button" data-frame-cancel>${ic("x")}</button><button class="btn primary" type="submit" aria-label="Save frame">${ic("check")}</button></div></form>`;
 
 /* ---- script editor: what you edit is what you get ----
@@ -1032,6 +1045,10 @@ document.addEventListener("click", async (e) => {
   const ip = t.closest("[data-icon-pick]");
   if (ip) { setIcon(ip.closest(".iconpick"), ip.dataset.iconPick); return; }
   if (t.closest("#back,[data-back]")) { goBack(); return; }
+  const ckSet = t.closest("[data-chunk-set]");
+  if (ckSet) { await chunkSet(ckSet.dataset.fid, Number(ckSet.dataset.chunkSet)); return; }
+  const ckBtn = t.closest("[data-chunk]");
+  if (ckBtn) { if (isAdmin) { frameSel(null); chunkMenuShow(ckBtn); } return; }
   const fa = t.closest("[data-frame-add]");
   if (fa) { const box = $("#s-add"); box.innerHTML = frameEditor(null, fa.dataset.frameAdd); initScriptEd(box.querySelector("form")); return; }
   const fe = t.closest("[data-frame-edit]");
@@ -1060,6 +1077,7 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (!fc && !t.closest("#fr-menu")) frameSel(null);
+  if (!t.closest("#ck-menu")) chunkMenuHide();
   const fd = t.closest("[data-frame-del]");
   if (fd) {
     if (!(await askConfirm({ title: "Delete this frame?", text: "The script text in it will be lost." }))) return;
@@ -1195,7 +1213,7 @@ document.addEventListener("submit", async (e) => {
       if (!body) { toast("Write something first", true); return; }
       const id = form.dataset.frameForm;
       const row = id ? await db.update("script_frames", Number(id), { body, updated_at: new Date().toISOString() })
-        : await db.insert("script_frames", { chapter_id: Number(form.dataset.ch), body, sort_order: frameSortFor(form.dataset.ch, form.dataset.ref) });
+        : await db.insert("script_frames", { chapter_id: Number(form.dataset.ch), body, sort_order: frameSortFor(form.dataset.ch, form.dataset.ref), chunk: chunkFor(form.dataset.ch, form.dataset.ref) });
       frameSaved(form, row); toast("Saved");
       await tlCommit(id ? "Edit frame" : "Add frame", fBefore);
     } else if (form.id === "premise-form") {
@@ -1312,9 +1330,34 @@ document.addEventListener("contextmenu", (e) => {
   if (!card) return;
   e.preventDefault(); frameSel(card); frameMenuShow(card, e.clientX, e.clientY);
 });
+/* the number chooser that opens from a rhombus: 1 ... (highest part + 1), the last one starts a new part */
+function chunkMenuHide() { const m = $("#ck-menu"); if (m) { m.classList.remove("on"); m.hidden = true; } }
+function chunkMenuShow(btn) {
+  const id = btn.dataset.chunk, f = D.frames.find((x) => String(x.id) === id); if (!f) return;
+  const list = frameList(f.chapter_id), top = Math.max(...list.map(chunkOf)), cur = chunkOf(f);
+  let m = $("#ck-menu");
+  if (!m) { m = document.createElement("div"); m.id = "ck-menu"; m.className = "cv-menu ck-menu"; m.hidden = true; document.body.appendChild(m); }
+  m.innerHTML = `<p>Story part</p><div class="ck-grid">${Array.from({ length: top + 1 }, (_, i) => i + 1).map((n) => `<button type="button" class="${n === cur ? "on" : ""}" data-chunk-set="${n}" data-fid="${id}" aria-label="${n === top + 1 ? `New part ${n}` : `Part ${n}`}">${n}</button>`).join("")}</div>`;
+  m.hidden = false; m.classList.remove("on"); frameMenuY = scrollY;
+  const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  m.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
+  m.style.top = `${Math.max(8, Math.min(r.bottom + 6, innerHeight - h - 8))}px`;
+  void m.offsetWidth; m.classList.add("on");
+}
+async function chunkSet(id, n) {
+  chunkMenuHide();
+  const f = D.frames.find((x) => String(x.id) === String(id)); if (!f || chunkOf(f) === n) return;
+  const before = tlSnap();
+  try {
+    await db.update("script_frames", f.id, { chunk: n });
+    localChange(() => { f.chunk = n; });
+    chunkPaint(f.chapter_id);
+    await tlCommit("Change story part", before);
+  } catch (err) { toast(err.message, true); }
+}
 let frameMenuY = 0;
-addEventListener("scroll", () => { if (!frameDrag.on && Math.abs(scrollY - frameMenuY) > 12) frameMenuHide(); }, { passive: true });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.target.closest("[contenteditable],input,textarea")) frameSel(null); });
+addEventListener("scroll", () => { if (!frameDrag.on && Math.abs(scrollY - frameMenuY) > 12) { frameMenuHide(); chunkMenuHide(); } }, { passive: true });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.target.closest("[contenteditable],input,textarea")) { frameSel(null); chunkMenuHide(); } });
 const frameList = (ch) => D.frames.filter((f) => String(f.chapter_id) === String(ch)).sort((a, b) => Number(a.sort_order) - Number(b.sort_order) || a.id - b.id);
 // a sort_order between two neighbours (or 10 past the end)
 function sortBetween(prev, next) {
@@ -1327,8 +1370,15 @@ function sortBetween(prev, next) {
 function localChange(fn) { const clean = window.syncClean?.(); fn(); if (clean) window.syncShown?.(); } // keep live sync in step with our own edits
 const frameEl = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); const el = t.content.firstElementChild; el.style.animation = "none"; return el; };
 const addFrameBtn = (ch) => `<button class="btn primary" type="button" data-frame-add="${ch}">${ic("plus")} Add frame</button>`;
+function chunkPaint(ch) { // numbers and outline/solid of every rhombus in this episode (after a change, insert, delete or move)
+  for (const [id, c] of chunkRuns(ch)) {
+    const b = document.querySelector(`.s-frame[data-frame="${id}"] .s-ck`); if (!b) continue;
+    b.classList.toggle("on", c.solid); b.firstElementChild.textContent = c.n;
+    b.setAttribute("aria-label", isAdmin ? `Story part ${c.n}, tap to change` : `Story part ${c.n}`);
+  }
+}
 function frameRenum(ch) { // "Frame N" labels and the count follow the saved order; open editors are left alone
-  const list = frameList(ch);
+  const list = frameList(ch); chunkPaint(ch);
   list.forEach((f, i) => { const c = document.querySelector(`.s-frame[data-frame="${f.id}"]`); if (c) { c.style.setProperty("--i", i); const n = c.querySelector(".s-no"); if (n) n.textContent = `Frame ${i + 1}`; } });
   const cnt = document.querySelector(".page-head .count"); if (cnt && ui.ep && String(ui.ep) === String(ch)) cnt.textContent = plural(list.length, "frame", "frames");
 }
@@ -1360,6 +1410,10 @@ document.addEventListener("keydown", async (e) => {
   await tlhStep(k === "y" || e.shiftKey ? "redo" : "undo");
   const y = scrollY; view.classList.add("no-anim"); frameSel(null); renderSection(); scrollTo(0, y); window.syncShown?.();
 });
+function chunkFor(ch, ref) { // a new frame joins the story part of the frame it is inserted next to (above or below), or of the last frame
+  const list = frameList(ch), m = String(ref || "").match(/^(above|below):(\d+)$/), at = m && list.find((f) => String(f.id) === m[2]);
+  return chunkOf(at || list[list.length - 1]);
+}
 function frameSortFor(ch, ref) {
   const list = frameList(ch), m = String(ref || "").match(/^(above|below):(\d+)$/);
   if (!m) return list.length ? Number(list[list.length - 1].sort_order) + 10 : 10;
@@ -1431,10 +1485,10 @@ document.addEventListener("pointerdown", (e) => {
     if (to === idx0) return;
     // one row changes: the moved frame gets a sort_order between its new neighbours
     const f = D.frames.find((x) => String(x.id) === card.dataset.frame), list = frameList(f.chapter_id).filter((x) => x.id !== f.id);
-    const so = sortBetween(list[to - 1], list[to]);
+    const so = sortBetween(list[to - 1], list[to]), ck = chunkOf(list[to] || list[to - 1] || f);
     const before = typeof tlSnap === "function" ? tlSnap() : null;
-    f.sort_order = so;
-    try { await db.update("script_frames", f.id, { sort_order: so }); if (before) await tlCommit("Move frame", before); }
+    f.sort_order = so; f.chunk = ck; chunkPaint(f.chapter_id);
+    try { await db.update("script_frames", f.id, { sort_order: so, chunk: ck }); if (before) await tlCommit("Move frame", before); }
     catch (err) { toast(err.message, true); await refresh(); }
   };
   document.addEventListener("pointermove", move, { passive: false }); document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);

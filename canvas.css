@@ -417,3 +417,21 @@ button.place-chip:hover{background:var(--hover);color:var(--ink)}
 
 /* the floating top buttons sit on a soft fade from the page colour so they stay readable over content */
 body:not(.canvas-page):not(.on-home) .top::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(100% + 34px);background:linear-gradient(to bottom,var(--bg) 0,var(--bg) 52%,transparent);pointer-events:none;z-index:-1}
+
+/* story-part rhombus next to "Frame N": outline = white inside, solid when the part number changes; number in Lexend Regular, same grey as the label */
+.s-hd{display:flex;align-items:center;gap:12px;min-width:0}
+.s-ck{position:relative;flex:none;display:grid;place-items:center;width:36px;height:40px;margin:-4px 0;padding:0;border:0;background:var(--muted);color:var(--muted);font:400 13px/1 var(--body);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);cursor:default;-webkit-tap-highlight-color:transparent;transition:opacity .25s var(--e)}
+.s-ck::before{content:"";position:absolute;inset:0;background:var(--bg);clip-path:polygon(50% 7%,93% 50%,50% 93%,7% 50%);transition:background .3s var(--e)}
+.s-ck>span{position:relative;transition:color .3s var(--e)}
+.s-ck.on::before{background:var(--muted)}
+.s-ck.on>span{color:var(--bg)}
+button.s-ck{cursor:pointer}
+button.s-ck:hover,button.s-ck:focus-visible{opacity:.65}
+.ck-menu{position:fixed;z-index:91;min-width:0;width:max-content;max-width:calc(100vw - 16px);padding:10px}
+.ck-menu[hidden]{display:none}
+.ck-menu p{margin:0 0 8px 2px;font:500 12px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.ck-grid{display:grid;grid-template-columns:repeat(5,40px);gap:6px}
+.ck-menu .ck-grid button{display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--line);font:400 15px var(--body);text-align:center}
+.ck-menu .ck-grid button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ck-menu .ck-grid button.on:hover{background:var(--ink-hover)}
+@media (prefers-reduced-motion:reduce){.s-ck,.s-ck::before,.s-ck>span,.ck-menu{transition:none}}
