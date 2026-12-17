@@ -298,5 +298,55 @@
     "status": "open",
     "title": "Countries so far",
     "updated_at": "2026-12-11T18:42:46.813448+00:00"
+  },
+  {
+    "body": "Jared's rule (Dec 2026): people from different kingdoms must look different, so a reader can tell at a glance where someone comes from. Everyone is still the same race (no different species).\nWays to mark a kingdom:\n- Genetic traits: e.g. everyone red-haired with blue eyes; or blonde; or green, brown or orange irises.\n- A mark: e.g. everyone has a mark on one cheek (or another small shared sign).\n- Height: the average person is about 175-180 cm. A short kingdom could average 140-150 cm (shorter, not hobbit-small). A tall kingdom could average 190-200 cm.\n- Skin tone can vary between kingdoms (light, dark, etc.).\n- Clothes and customs are different in every kingdom.\nPeople inside a kingdom are not copies of each other: the trait is common, not identical.",
+    "category": "rule",
+    "created_at": "2026-12-17T13:11:39.319655+00:00",
+    "id": 38,
+    "is_public": true,
+    "status": "open",
+    "title": "Every kingdom has its own look (visual identity)",
+    "updated_at": "2026-12-17T13:11:39.319655+00:00"
+  },
+  {
+    "body": "Kingdoms so far: Namiria, Altea, Koros, Synthea, Okara, Tholus. For each one, pick: hair/eye colour or a mark, average height, skin tone, clothes and customs. Nothing is decided yet. Do this before drawing new characters, so every new character follows their kingdom's look.",
+    "category": "todo",
+    "created_at": "2026-12-17T13:11:39.319655+00:00",
+    "id": 39,
+    "is_public": true,
+    "status": "open",
+    "title": "Give each kingdom its visual identity",
+    "updated_at": "2026-12-17T13:11:39.319655+00:00"
+  },
+  {
+    "body": "Jared's rule (Dec 2026): everyone in Terrestria speaks the same kind of English in every kingdom.\n- Old-feeling but easy to understand today: NOT Shakespearean (no thou/thee/art), NOT modern slang (no \"bro\", \"dude\").\n- Most readers are not native English speakers (he expects the Philippines, India, France, Spain, Latin America), and the comic will be translated. Readers must never get lost in the words. Complicated words only when the topic needs them.\n- Keep a shared word list (see the note \"Medieval fantasy word list\").",
+    "category": "rule",
+    "created_at": "2026-12-17T13:11:39.319655+00:00",
+    "id": 40,
+    "is_public": true,
+    "status": "open",
+    "title": "Language: simple medieval-fantasy English, same in every kingdom",
+    "updated_at": "2026-12-17T13:11:39.319655+00:00"
+  },
+  {
+    "body": "Used in every kingdom, for hello AND goodbye.\nOne person says: \"May your path be clear.\"\nThe other answers: \"May yours too.\" (or \"And yours.\")\nMore shared sayings of the world will be added later. Jared is still thinking about them (ideas for toasts, thanks, a curse, an oath, condolences).",
+    "category": "rule",
+    "created_at": "2026-12-17T13:11:39.319655+00:00",
+    "id": 41,
+    "is_public": true,
+    "status": "open",
+    "title": "Shared greeting: \"May your path be clear\"",
+    "updated_at": "2026-12-17T13:11:39.319655+00:00"
+  },
+  {
+    "body": "Draft list (Dec 2026), for Jared to edit. Goal: old flavour, easy for non-native readers (not real historical Middle English).\nPEOPLE: lad, lass, fellow (casual: fella), friend, stranger, traveller, folk, kin, elder, youth, maiden, my lord / my lady, sir, madam, king, queen, knight, squire, healer, scholar, rogue, scoundrel, fool, wretch, beast.\nANSWERS: aye (yes), nay (no), indeed, very well, perhaps, truly, not at all, as you wish.\nGREETINGS: May your path be clear. (answer: May yours too.) Well met. Hail. Welcome. Farewell. Until we meet again. Safe travels.\nTHANKS / SORRY: My thanks. I owe you a debt. Forgive me. Pardon me. No harm done. Fear not.\nCOMMANDS: Hold! Halt! Stand back. Come now. Be gone. Mind your tongue. Speak. Listen well. Follow me. Draw your blade.\nPLACES: realm, kingdom, empire, village, hamlet, town, city, castle, keep, tower, gate, wall, road, path, crossroads, forest, hills, river, tavern, inn, market, cellar, dungeon, temple, shrine.\nTHINGS: blade, sword, dagger, shield, bow, arrow, armour, cloak, crown, coin, gold, purse, torch, lantern, rope, map, scroll, letter, oath, bounty, steed (horse), cart.\nWAR / TROUBLE: foe, ally, enemy, battle, duel, quarrel (fight), siege, guard, soldier, captain, rebel, exile, traitor, tyrant, prisoner, ransom, wound, curse.\nMIND / FEELINGS: wit, courage, honour, shame, grief, mercy, justice, peace, hope, dread, fury, trust, doubt, secret, truth, lie.\nHANDY PHRASES: \"I give you my word.\" \"By my honour.\" \"On my life.\" \"What say you?\" \"Mark my words.\" \"You have my sword.\" \"Lead on.\" \"It is done.\" \"So be it.\"\nTIME: dawn, dusk, nightfall, at first light, a fortnight (two weeks), a moon (a month), a year ago.\nAVOID: modern slang (bro, dude, guys, cool, awesome, okay, yeah, gonna, wanna, hey) and hard Shakespeare words (thou, thee, thy, art for \"are\", ere, prithee, doth, wherefore, mayhap, hither, thither).\nCHECKED against sources: lad (Middle English c.1300), fella (casual form of fellow, 1816 per Merriam-Webster), nay (late 12th c.), hail as a greeting (about 1200), farewell (from \"faren wel\", about 1200), foe (Middle English \"foo\"). aye meaning \"yes\" is only from the 1570s (so Elizabethan, not Middle English; fine for the feel). Everything else is Claude's suggestion, not checked.",
+    "category": "idea",
+    "created_at": "2026-12-17T13:11:39.319655+00:00",
+    "id": 42,
+    "is_public": true,
+    "status": "open",
+    "title": "Medieval fantasy word list",
+    "updated_at": "2026-12-17T14:27:37.65096+00:00"
   }
 ]
