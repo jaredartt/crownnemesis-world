@@ -474,7 +474,7 @@ function chunkMark(f) {
     ? `<button type="button" class="${cls}" data-chunk="${f.id}" aria-label="Topic ${c.n}, tap to change"><span>${c.n}</span></button>`
     : `<span class="${cls}" aria-label="Topic ${c.n}"><span>${c.n}</span></span>`;
 }
-const frameCard = (f, i) => `<article class="s-frame" data-frame="${f.id}" style="--i:${i}"><header><span class="s-hd">${chunkMark(f)}<span class="s-no">Frame ${i + 1}</span></span></header><div class="s-body">${scriptHtml(f.body, f.chapter_id) || `<p class="muted">Empty frame.</p>`}</div>${typeof shotRefs === "function" ? shotRefs(f.body) : ""}</article>`;
+const frameCard = (f, i) => `<article class="s-frame" data-frame="${f.id}" style="--i:${i}"><header><span class="s-hd">${chunkMark(f)}<span class="s-no">Frame ${i + 1}</span></span></header><div class="s-body">${scriptHtml(f.body, f.chapter_id) || `<p class="muted">Empty frame.</p>`}</div></article>`;
 const frameEditor = (f, chId, ref = "") => `<form class="s-frame s-edit" data-frame-form="${f ? f.id : ""}" data-ch="${chId}" data-ref="${ref}"><div class="s-ed s-body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Frame text" spellcheck="true" data-ph="What happens in this frame?"></div><textarea name="body" hidden>${esc(f?.body || "")}</textarea><div class="actions">${f ? `<button class="btn danger" type="button" data-frame-del="${f.id}">${ic("trash")}</button>` : ""}<span class="grow"></span><button class="btn" type="button" data-frame-cancel>${ic("x")}</button><button class="btn primary" type="submit" aria-label="Save frame">${ic("check")}</button></div></form>`;
 
 /* ---- script editor: what you edit is what you get ----
