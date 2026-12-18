@@ -1291,11 +1291,10 @@ function initSettings() {
   const pop = document.createElement("div"); pop.className = "set-pop"; pop.id = "set-pop"; pop.hidden = true; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Settings");
   const seg = (key, opts) => `<div class="seg" data-set="${key}">${opts.map(([v, label, icon]) => `<button type="button" data-v="${v}">${icon ? ic(icon) : ""}<span>${label}</span></button>`).join("")}</div>`;
   pop.innerHTML = `<div class="set-row"><span class="set-l">Theme</span>${seg("theme", [["light", "Light", "sun"], ["dark", "Dark", "moon"], ["system", "System", "device-desktop"]])}</div>
-    <div class="set-row"><span class="set-l">Shot drawings</span>${seg("shots", [["show", "Show"], ["hide", "Hide"]])}</div>
     <div class="set-row"><span class="set-l">Highlight names</span>${seg("names", [["on", "On"], ["off", "Off"]])}</div>`;
   document.body.appendChild(pop);
   const sync = () => {
-    const cur = { theme: localStorage.getItem("cn_theme") || "system", shots: localStorage.getItem("cn_shots") === "hide" ? "hide" : "show", names: localStorage.getItem("cn_names") === "off" ? "off" : "on" };
+    const cur = { theme: localStorage.getItem("cn_theme") || "system", names: localStorage.getItem("cn_names") === "off" ? "off" : "on" };
     for (const g of pop.querySelectorAll("[data-set]")) for (const b of g.querySelectorAll("button")) b.classList.toggle("on", b.dataset.v === cur[g.dataset.set]);
   };
   const open = (on) => { pop.hidden = !on; btn.setAttribute("aria-expanded", String(on)); if (on) sync(); };
@@ -1304,8 +1303,7 @@ function initSettings() {
     const b = e.target.closest("button[data-v]"); if (!b) return;
     const key = b.closest("[data-set]").dataset.set;
     if (key === "theme") { localStorage.setItem("cn_theme", b.dataset.v); applyTheme(); }
-    else if (key === "names") { localStorage.setItem("cn_names", b.dataset.v); document.documentElement.dataset.names = b.dataset.v; }
-    else { localStorage.setItem("cn_shots", b.dataset.v); document.documentElement.dataset.shots = b.dataset.v; }
+    else { localStorage.setItem("cn_names", b.dataset.v); document.documentElement.dataset.names = b.dataset.v; }
     sync();
   });
   document.addEventListener("click", (e) => { if (!pop.hidden && !e.target.closest("#set-pop, #settings")) open(false); });

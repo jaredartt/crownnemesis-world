@@ -402,7 +402,6 @@ button.place-chip:hover{background:var(--hover);color:var(--ink)}
 .seg button.on{background:var(--ink);color:var(--bg)}
 .seg button.on:hover{background:var(--ink-hover)}
 .seg .ti{width:18px;height:18px}
-:root[data-shots="hide"] .shots{display:none}
 
 /* frames: selected = outline + choice list (#fr-menu) + drag */
 .s-frame.sel{border-color:var(--violet);box-shadow:0 0 0 1px var(--violet);touch-action:none;cursor:grab;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
