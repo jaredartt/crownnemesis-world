@@ -236,9 +236,6 @@ button.mm{font-family:var(--display)}
 .s-ed{position:relative;min-height:150px;padding:2px 0 14px;outline:none;caret-color:var(--ink);cursor:text;-webkit-user-select:text;user-select:text}
 .s-ed p{white-space:pre-wrap;min-height:1.75em}
 .s-ed .who-link,.s-ed .men{pointer-events:none}
-.s-ed.is-empty::before{content:attr(data-ph);position:absolute;left:0;top:2px;color:var(--muted);pointer-events:none;font-size:17px;line-height:1.75}
-.s-hint{font-size:13px;color:var(--muted)}
-.s-hint .s-say{border:0;padding:0}
 .s-add{margin-top:24px}
 .s-add .s-edit{margin-top:0;border-color:var(--violet)}
 .mm-tile .mm-lab{font-size:clamp(17px,1.9vw,22px)}@media (max-width:759px){.mm-tile .mm-lab{font-size:22px}}
