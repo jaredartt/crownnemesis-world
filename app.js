@@ -952,9 +952,8 @@ function setAcct() {
 }
 function renderSection() {
   if (mounted) { try { mounted.unmount?.(); } catch (e) { console.error(e); } mounted = null; }
-  const hook = hooks[cur], ck = colsKeep();
+  const hook = hooks[cur];
   view.innerHTML = PAGES[cur]();
-  colsRestore(ck);
   document.body.classList.toggle("canvas-page", !!hook?.canvas);
   document.body.classList.toggle("on-home", cur === "home");
   view.setAttribute("aria-busy", "false");
@@ -1048,6 +1047,8 @@ document.addEventListener("click", async (e) => {
   const ip = t.closest("[data-icon-pick]");
   if (ip) { setIcon(ip.closest(".iconpick"), ip.dataset.iconPick); return; }
   if (t.closest("#back,[data-back]")) { goBack(); return; }
+  const cfm = t.closest("[data-chunk-from]");
+  if (cfm) { const r = cfm.getBoundingClientRect(); frameSel(null); chunkMenuShow({ dataset: { chunk: cfm.dataset.chunkFrom } }, r); return; }
   const fmv = t.closest("[data-frame-mv]");
   if (fmv) { frameMenuHide(); frameSel(null); await frameMove(fmv.dataset.fid, fmv.dataset.frameMv); return; }
   const ckSet = t.closest("[data-chunk-set]");
@@ -1055,18 +1056,21 @@ document.addEventListener("click", async (e) => {
   const ckBtn = t.closest("[data-chunk]");
   if (ckBtn) { if (isAdmin) { frameSel(null); chunkMenuShow(ckBtn); } return; }
   const fa = t.closest("[data-frame-add]");
-  if (fa) { const box = $("#s-add"); box.innerHTML = frameEditor(null, fa.dataset.frameAdd); initScriptEd(box.querySelector("form")); return; }
+  if (fa) { const box = $("#s-add"); flipRun(() => { box.innerHTML = frameEditor(null, fa.dataset.frameAdd); initScriptEd(box.querySelector("form")); }); return; }
   const fe = t.closest("[data-frame-edit]");
-  if (fe) { frameMenuHide(); const f = D.frames.find((x) => String(x.id) === fe.dataset.frameEdit), card = document.querySelector(`.s-frame[data-frame="${fe.dataset.frameEdit}"]`); if (f && card) { card.outerHTML = frameEditor(f, f.chapter_id); initScriptEd(document.querySelector(`[data-frame-form="${f.id}"]`)); } return; }
+  if (fe) { frameMenuHide(); const f = D.frames.find((x) => String(x.id) === fe.dataset.frameEdit), card = document.querySelector(`.s-frame[data-frame="${fe.dataset.frameEdit}"]`); if (f && card) flipRun(() => { card.outerHTML = frameEditor(f, f.chapter_id); initScriptEd(document.querySelector(`[data-frame-form="${f.id}"]`)); }); return; }
   const fi = t.closest("[data-frame-ins]");
   if (fi) {
     frameMenuHide();
     const card = document.querySelector(`.s-frame[data-frame="${fi.dataset.fid}"]`), f = D.frames.find((x) => String(x.id) === fi.dataset.fid);
     if (f && card) {
-      const above = fi.dataset.frameIns === "above";
-      card.insertAdjacentHTML(above ? "beforebegin" : "afterend", frameEditor(null, f.chapter_id, `${fi.dataset.frameIns}:${f.id}`));
-      const form = above ? card.previousElementSibling : card.nextElementSibling;
-      frameSel(null); initScriptEd(form); form.scrollIntoView({ block: "center", behavior: "smooth" });
+      const above = fi.dataset.frameIns === "above"; let form;
+      flipRun(() => {
+        card.insertAdjacentHTML(above ? "beforebegin" : "afterend", frameEditor(null, f.chapter_id, `${fi.dataset.frameIns}:${f.id}`));
+        form = above ? card.previousElementSibling : card.nextElementSibling;
+        frameSel(null); initScriptEd(form);
+      });
+      form.scrollIntoView({ block: "center", inline: "nearest", behavior: "smooth" });
     }
     return;
   }
@@ -1087,7 +1091,7 @@ document.addEventListener("click", async (e) => {
   if (fd) {
     if (!(await askConfirm({ title: "Delete this frame?", text: "The script text in it will be lost." }))) return;
     const dBefore = tlSnap();
-    try { const fid = Number(fd.dataset.frameDel), chId = D.frames.find((x) => x.id === fid)?.chapter_id; await db.remove("script_frames", fid); localChange(() => { D.frames = D.frames.filter((x) => x.id !== fid); }); fd.closest("form.s-edit")?.remove(); frameRenum(chId); toast("Frame deleted"); await tlCommit("Delete frame", dBefore); } catch (err) { toast(err.message, true); }
+    try { const fid = Number(fd.dataset.frameDel), chId = D.frames.find((x) => x.id === fid)?.chapter_id; await db.remove("script_frames", fid); flipRun(() => { localChange(() => { D.frames = D.frames.filter((x) => x.id !== fid); }); fd.closest("form.s-edit")?.remove(); frameRenum(chId); }); toast("Frame deleted"); await tlCommit("Delete frame", dBefore); } catch (err) { toast(err.message, true); }
     return;
   }
   if (t.closest("#close") || t === sheet) { sheet.close(); return; }
@@ -1325,8 +1329,8 @@ function frameMenuShow(card, x, y) {
   const id = card.dataset.frame;
   const fr = D.frames.find((x) => String(x.id) === id), mates = fr && $("#s-cols") ? frameList(fr.chapter_id).filter((x) => chunkOf(x) === chunkOf(fr)) : [], at = mates.indexOf(fr);
   const mv = (dir, icon, label, ok) => (ok ? `<button type="button" data-frame-mv="${dir}" data-fid="${id}">${ic(icon)}<span>${label}</span></button>` : "");
-  m.innerHTML = `<button type="button" data-frame-ins="above" data-fid="${id}">${ic("row-insert-top")}<span>Insert above</span></button><button type="button" data-frame-ins="below" data-fid="${id}">${ic("row-insert-bottom")}<span>Insert below</span></button>${mv("up", "arrow-up", "Move up", at > 0)}${mv("down", "arrow-down", "Move down", at >= 0 && at < mates.length - 1)}<button type="button" data-frame-edit="${id}">${ic("pencil")}<span>Edit</span></button>`;
-  m.hidden = false; m.classList.remove("on"); frameMenuY = scrollY;
+  m.innerHTML = `<button type="button" data-frame-ins="above" data-fid="${id}">${ic("row-insert-top")}<span>Insert above</span></button><button type="button" data-frame-ins="below" data-fid="${id}">${ic("row-insert-bottom")}<span>Insert below</span></button>${mv("up", "arrow-up", "Move up", at > 0)}${mv("down", "arrow-down", "Move down", at >= 0 && at < mates.length - 1)}${$("#s-cols") ? `<button type="button" data-chunk-from="${id}">${ic("arrows-exchange")}<span>Topic</span></button>` : ""}<button type="button" data-frame-edit="${id}">${ic("pencil")}<span>Edit</span></button>`;
+  m.hidden = false; m.classList.remove("on"); frameMenuY = scrollY; frameMenuX = scrollX;
   const w = m.offsetWidth, h = m.offsetHeight;
   m.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`;
   m.style.top = `${Math.max(8, Math.min(y + 6, innerHeight - h - 8))}px`;
@@ -1339,14 +1343,14 @@ document.addEventListener("contextmenu", (e) => {
 });
 /* the number chooser that opens from a rhombus: 1 ... (highest part + 1), the last one starts a new part */
 function chunkMenuHide() { const m = $("#ck-menu"); if (m) { m.classList.remove("on"); m.hidden = true; } }
-function chunkMenuShow(btn) {
+function chunkMenuShow(btn, rect) {
   const id = btn.dataset.chunk, f = D.frames.find((x) => String(x.id) === id); if (!f) return;
   const list = frameList(f.chapter_id), top = Math.max(...list.map(chunkOf)), cur = chunkOf(f);
   let m = $("#ck-menu");
   if (!m) { m = document.createElement("div"); m.id = "ck-menu"; m.className = "cv-menu ck-menu"; m.hidden = true; document.body.appendChild(m); }
   m.innerHTML = `<p>Topic</p><div class="ck-grid">${Array.from({ length: top + 1 }, (_, i) => i + 1).map((n) => `<button type="button" class="${n === cur ? "on" : ""}" data-chunk-set="${n}" data-fid="${id}" aria-label="${n === top + 1 ? `New part ${n}` : `Part ${n}`}">${n}</button>`).join("")}</div>`;
-  m.hidden = false; m.classList.remove("on"); frameMenuY = scrollY;
-  const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+  m.hidden = false; m.classList.remove("on"); frameMenuY = scrollY; frameMenuX = scrollX;
+  const r = rect || btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
   m.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
   m.style.top = `${Math.max(8, Math.min(r.bottom + 6, innerHeight - h - 8))}px`;
   void m.offsetWidth; m.classList.add("on");
@@ -1363,6 +1367,30 @@ async function chunkSet(id, n) {
   } catch (err) { toast(err.message, true); }
 }
 /* ---- Episodes: frames in columns by topic (the button left of Settings; arrows on phones) ---- */
+/* FLIP: whatever frames / columns / buttons end up somewhere else after fn() glide there (ease-out); the ones that stay put do nothing */
+function flipRun(fn) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return fn();
+  const els = () => [...document.querySelectorAll(".s-frame, .s-col, .col-add, #s-add")];
+  const kk = (el) => el.classList.contains("s-col") ? "c" + el.dataset.col : el.classList.contains("col-add") ? "a" + el.closest(".s-col")?.dataset.col : el.id === "s-add" ? "s" : el.dataset.frame ? "f" + el.dataset.frame : "e" + (el.dataset.ref || el.dataset.frameForm || "n");
+  const at = (el) => { const r = el.getBoundingClientRect(); return r.width ? { x: r.left + scrollX, y: r.top + scrollY } : null; };
+  const before = new Map(); for (const el of els()) { const p = at(el); if (p) before.set(kk(el), p); }
+  const out = fn();
+  const now = els().map((el) => ({ el, k: kk(el), p: at(el) })).filter((o) => o.p);
+  const start = new Map(); // columns that moved: where they start from (cards inside them are measured relative to that)
+  for (const o of now) if (o.el.classList.contains("s-col") && before.has(o.k)) start.set(o.k, { x: before.get(o.k).x - o.p.x, y: before.get(o.k).y - o.p.y });
+  const go = [];
+  for (const o of now) {
+    const b = before.get(o.k); if (!b) continue; // new elements just appear
+    let dx = b.x - o.p.x, dy = b.y - o.p.y;
+    if (!o.el.classList.contains("s-col")) { const cs = start.get("c" + o.el.closest(".s-col")?.dataset.col); if (cs) { dx -= cs.x; dy -= cs.y; } }
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+    o.el.style.transition = "none"; o.el.style.transform = `translate(${dx}px,${dy}px)`; go.push(o.el);
+  }
+  if (!go.length) return out;
+  void document.body.offsetHeight;
+  for (const el of go) { el.style.transition = "transform .45s cubic-bezier(.16,1,.3,1)"; el.style.transform = ""; setTimeout(() => { el.style.transition = ""; }, 500); }
+  return out;
+}
 const colsPhone = () => matchMedia("(max-width: 759px)").matches;
 function framesByChunk(ch) { // [[topic number, frames in order], ...] sorted by topic number
   const m = new Map();
@@ -1371,17 +1399,18 @@ function framesByChunk(ch) { // [[topic number, frames in order], ...] sorted by
 }
 function colHtml(n, list, c, idx) {
   const last = list[list.length - 1];
-  return `<section class="s-col" data-col="${n}" style="--c:${c}"><header class="s-col-h"><span class="s-ck${c % 2 ? " on" : ""}" aria-hidden="true"><span>${n}</span></span><span class="s-col-t">Topic ${n}</span><small>${plural(list.length, "frame", "frames")}</small></header><div class="s-col-body">${list.map((f) => frameCard(f, idx ? idx.get(f.id) : 0)).join("")}${isAdmin && last ? `<button class="btn small col-add" type="button" data-frame-ins="below" data-fid="${last.id}">${ic("plus")} Add frame</button>` : ""}</div></section>`;
+  return `<section class="s-col${c === ui.ci ? " cur" : ""}" data-col="${n}" style="--c:${c}"><header class="s-col-h"><span class="s-ck${c % 2 ? " on" : ""}" aria-hidden="true"><span>${n}</span></span><span class="s-col-t">Topic ${n}</span><small>${plural(list.length, "frame", "frames")}</small></header><div class="s-col-body">${list.map((f) => frameCard(f, idx ? idx.get(f.id) : 0)).join("")}${isAdmin && last ? `<button class="btn small col-add" type="button" data-frame-ins="below" data-fid="${last.id}">${ic("plus")} Add frame</button>` : ""}</div></section>`;
 }
 function colsHtml(ch) {
   const idx = new Map(frameList(ch).map((f, i) => [f.id, i]));
   return `<div class="s-cols" id="s-cols" style="--ci:${Math.max(0, Math.min(ui.ci, framesByChunk(ch).length - 1))}"><div class="s-track">${framesByChunk(ch).map(([n, list], c) => colHtml(n, list, c, idx)).join("")}</div></div>`;
 }
-function colsGo(i) { // phone: show column i (the track slides); arrows grey out at the ends
-  const box = $("#s-cols"), n = box ? box.querySelectorAll(".s-col").length : 0;
-  ui.ci = Math.max(0, Math.min(n - 1, i));
-  if (box) { box.style.setProperty("--ci", ui.ci); if (colsPhone() && box.scrollLeft) box.scrollLeft = 0; }
-  const p = $("#col-prev"), nx = $("#col-next"); if (p) p.disabled = !box || ui.ci <= 0; if (nx) nx.disabled = !box || ui.ci >= n - 1;
+function colsGo(i) { // phone: show column i (the others hide); desktop shows all, so only the arrows' state matters
+  const box = $("#s-cols"), cs = box ? [...box.querySelectorAll(".s-col")] : [], old = ui.ci;
+  ui.ci = Math.max(0, Math.min(cs.length - 1, i));
+  cs.forEach((c, k) => { if (c.classList.contains("cur") !== (k === ui.ci)) c.classList.toggle("cur", k === ui.ci); });
+  if (box) box.dataset.dir = ui.ci >= old ? "next" : "prev";
+  const p = $("#col-prev"), nx = $("#col-next"); if (p) p.disabled = !box || ui.ci <= 0; if (nx) nx.disabled = !box || ui.ci >= cs.length - 1;
 }
 function colsUi() { // the button + arrows next to Settings
   const box = $("#top-cols"); if (!box) return;
@@ -1391,16 +1420,6 @@ function colsUi() { // the button + arrows next to Settings
   t.setAttribute("aria-label", on ? "Back to the single list" : "Show frames in columns by topic"); t.title = on ? "Single list" : "Columns by topic";
   document.body.classList.toggle("cols-mode", on);
   colsGo(ui.ci);
-}
-function colsKeep() { // remember scroll positions when the page redraws (live sync)
-  const box = $("#s-cols"); if (!box) return null;
-  const tops = {}; for (const c of box.querySelectorAll(".s-col")) tops[c.dataset.col] = c.querySelector(".s-col-body").scrollTop;
-  return { ep: ui.ep, left: box.scrollLeft, tops };
-}
-function colsRestore(k) {
-  const box = $("#s-cols"); if (!k || !box || k.ep !== ui.ep) return;
-  box.scrollLeft = k.left;
-  for (const c of box.querySelectorAll(".s-col")) c.querySelector(".s-col-body").scrollTop = k.tops[c.dataset.col] || 0;
 }
 function colsToggle() {
   if (document.querySelector(".s-edit")) { toast("Save or close the open frame editors first", true); return; }
@@ -1421,20 +1440,22 @@ function colsTidy(ch) { // after a change: drop empty columns, refresh counts, n
 }
 function colPlace(f) { // a frame changed topic or position: move its card to the right column in place (open editors stay untouched)
   const box = $("#s-cols"), card = box?.querySelector(`.s-frame[data-frame="${f.id}"]`); if (!card) return;
-  const n = chunkOf(f); let col = box.querySelector(`.s-col[data-col="${n}"]`);
-  if (!col) {
-    const t = document.createElement("template"); t.innerHTML = colHtml(n, [], 0).trim(); col = t.content.firstElementChild;
-    const after = [...box.querySelectorAll(".s-col")].find((c) => Number(c.dataset.col) > n);
-    box.querySelector(".s-track").insertBefore(col, after || null);
-    if (isAdmin) col.querySelector(".s-col-body").insertAdjacentHTML("beforeend", `<button class="btn small col-add" type="button" data-frame-ins="below" data-fid="${f.id}">${ic("plus")} Add frame</button>`);
-  }
-  const body = col.querySelector(".s-col-body"), order = new Map(frameList(f.chapter_id).map((x, i) => [String(x.id), i])), mine = order.get(String(f.id));
-  const next = [...body.querySelectorAll(":scope > .s-frame[data-frame]")].find((c) => c !== card && order.get(c.dataset.frame) > mine);
-  body.insertBefore(card, next || body.querySelector(".col-add") || null);
-  card.classList.remove("col-land"); void card.offsetWidth; card.classList.add("col-land");
-  colsTidy(f.chapter_id);
-  const idx = [...box.querySelectorAll(".s-col")].indexOf(col); if (colsPhone() && idx >= 0) colsGo(idx);
-  card.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  let col;
+  flipRun(() => {
+    const n = chunkOf(f); col = box.querySelector(`.s-col[data-col="${n}"]`);
+    if (!col) {
+      const t = document.createElement("template"); t.innerHTML = colHtml(n, [], 0).trim(); col = t.content.firstElementChild; col.classList.remove("cur");
+      const after = [...box.querySelectorAll(".s-col")].find((c) => Number(c.dataset.col) > n);
+      box.querySelector(".s-track").insertBefore(col, after || null);
+      if (isAdmin) col.querySelector(".s-col-body").insertAdjacentHTML("beforeend", `<button class="btn small col-add" type="button" data-frame-ins="below" data-fid="${f.id}">${ic("plus")} Add frame</button>`);
+    }
+    const body = col.querySelector(".s-col-body"), order = new Map(frameList(f.chapter_id).map((x, i) => [String(x.id), i])), mine = order.get(String(f.id));
+    const next = [...body.querySelectorAll(":scope > .s-frame[data-frame]")].find((c) => c !== card && order.get(c.dataset.frame) > mine);
+    body.insertBefore(card, next || body.querySelector(".col-add") || null);
+    colsTidy(f.chapter_id);
+    const idx = [...box.querySelectorAll(".s-col")].indexOf(col); if (colsPhone() && idx >= 0) colsGo(idx);
+  });
+  card.scrollIntoView({ block: "nearest", inline: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 async function frameMove(id, dir) { // columns: move a frame up or down inside its topic
   const f = D.frames.find((x) => String(x.id) === String(id)); if (!f) return;
@@ -1456,9 +1477,8 @@ function initCols() {
   $("#col-next").addEventListener("click", () => colsGo(ui.ci + 1));
 }
 initCols();
-document.addEventListener("scroll", (e) => { if (e.target.nodeType === 1 && e.target.closest?.("#s-cols")) { frameMenuHide(); chunkMenuHide(); } }, true);
-let frameMenuY = 0;
-addEventListener("scroll", () => { if (!frameDrag.on && Math.abs(scrollY - frameMenuY) > 12) { frameMenuHide(); chunkMenuHide(); } }, { passive: true });
+let frameMenuY = 0, frameMenuX = 0;
+addEventListener("scroll", () => { if (!frameDrag.on && (Math.abs(scrollY - frameMenuY) > 12 || Math.abs(scrollX - frameMenuX) > 12)) { frameMenuHide(); chunkMenuHide(); } }, { passive: true });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !e.target.closest("[contenteditable],input,textarea")) { frameSel(null); chunkMenuHide(); } });
 const frameList = (ch) => D.frames.filter((f) => String(f.chapter_id) === String(ch)).sort((a, b) => Number(a.sort_order) - Number(b.sort_order) || a.id - b.id);
 // a sort_order between two neighbours (or 10 past the end)
@@ -1487,11 +1507,12 @@ function frameRenum(ch) { // "Frame N" labels and the count follow the saved ord
 function frameClose(form) { // X: drop this editor only
   if (!form) return;
   const box = form.closest("#s-add");
-  if (box) { box.innerHTML = addFrameBtn(form.dataset.ch); return; }
+  if (box) { flipRun(() => { box.innerHTML = addFrameBtn(form.dataset.ch); }); return; }
   const f = form.dataset.frameForm && D.frames.find((x) => String(x.id) === form.dataset.frameForm);
-  if (f) form.replaceWith(frameEl(frameCard(f, frameList(f.chapter_id).findIndex((x) => x.id === f.id)))); else form.remove();
+  flipRun(() => { if (f) form.replaceWith(frameEl(frameCard(f, frameList(f.chapter_id).findIndex((x) => x.id === f.id)))); else form.remove(); colsTidy(form.dataset.ch); });
 }
-function frameSaved(form, row) { // check: swap this editor for the saved frame
+function frameSaved(form, row) { flipRun(() => frameSaved0(form, row)); }
+function frameSaved0(form, row) { // check: swap this editor for the saved frame
   localChange(() => {
     const i = D.frames.findIndex((x) => x.id === row.id);
     if (i >= 0) D.frames[i] = { ...D.frames[i], ...row }; else D.frames.push(row);
@@ -1510,7 +1531,7 @@ document.addEventListener("keydown", async (e) => {
   e.preventDefault();
   if (TLH.busy) return;
   await tlhStep(k === "y" || e.shiftKey ? "redo" : "undo");
-  const y = scrollY; view.classList.add("no-anim"); frameSel(null); renderSection(); scrollTo(0, y); window.syncShown?.();
+  const x = scrollX, y = scrollY; view.classList.add("no-anim"); frameSel(null); renderSection(); scrollTo(x, y); window.syncShown?.();
 });
 function chunkFor(ch, ref) { // a new frame joins the story part of the frame it is inserted next to (above or below), or of the last frame
   const list = frameList(ch), m = String(ref || "").match(/^(above|below):(\d+)$/), at = m && list.find((f) => String(f.id) === m[2]);

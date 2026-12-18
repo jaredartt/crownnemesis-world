@@ -26,7 +26,7 @@ function syncBusy() {
 }
 
 function syncApply() {
-  const y = scrollY;
+  const x = scrollX, y = scrollY;
   view.classList.add("no-anim");
   if (cur === "map" && typeof MP !== "undefined" && MP.vp) MP.keep = { x: MP.vp.x, y: MP.vp.y, k: MP.vp.k };
   if (typeof tlhLoad === "function") { try { tlhLoad(); } catch { /* ignore */ } }
@@ -37,7 +37,7 @@ function syncApply() {
     const c = slug && D.slug[slug];
     if (c) $("#sheet-body").innerHTML = sheetHtml(c); else sheet.close();
   }
-  scrollTo(0, y);
+  scrollTo(x, y);
   SYNC.shown = syncSig();
 }
 
