@@ -431,7 +431,7 @@ button.s-ck:hover,button.s-ck:focus-visible{opacity:.65}
 .dia-out.on::before{background:var(--ink)}
 .dia-out.on .ti{color:var(--bg)}
 .dia-out.on:hover::before{background:var(--ink-hover)}
-html:has(body.cols-mode){overflow-x:auto;overscroll-behavior-x:auto}
+html.cols-mode{overflow-x:auto;overscroll-behavior-x:auto;touch-action:auto} /* html and body are pan-y elsewhere: that blocks sideways finger swipes on iPad */
 body.cols-mode{touch-action:auto}
 body.cols-mode .top{position:fixed;left:0;right:0}
 .cols-on.wrap{max-width:none;width:max-content;min-width:100%;padding:calc(var(--bar) + clamp(4px,1vw,12px)) var(--gutter) clamp(40px,6vw,80px)}

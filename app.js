@@ -1416,7 +1416,7 @@ function colsUi() { // the button + arrows next to Settings
   box.hidden = !show;
   const t = $("#col-tgl"); t.classList.toggle("on", on); t.setAttribute("aria-pressed", String(on));
   t.setAttribute("aria-label", on ? "Back to the single list" : "Show frames in columns by topic"); t.title = on ? "Single list" : "Columns by topic";
-  document.body.classList.toggle("cols-mode", on);
+  document.body.classList.toggle("cols-mode", on); document.documentElement.classList.toggle("cols-mode", on);
   colsGo(ui.ci);
 }
 function colsToggle() {
