@@ -368,5 +368,15 @@
     "status": "open",
     "title": "Minecraft world to Blender to Clip Studio (research, Dec 2026)",
     "updated_at": "2026-12-23T09:56:56.862884+00:00"
+  },
+  {
+    "body": "First test done: Minecraft world \"Blender test\" (waterfall + cave) rebuilt in detail in Blender 5.3.1 on Jared's PC (RTX 4070 SUPER).\n\nFiles on his PC: Desktop\\Blender\\ (portable Blender, tools\\, waterfall_blocks.json, textures\\ from his game jar, out\\final.blend + final_hero/wide/cave/low.png).\n\nPipeline (all scripted, rerunnable):\n1. tools\\mcworld.py reads the world files directly (26.x format: palette entries can be strings, {\"\":name} or {id, properties}). Mineways' site blocks scripted downloads (bot check), so we skip it.\n2. tools\\extract.py cuts the build area to JSON. tools\\build_voxels.py = faithful block preview.\n3. tools\\build_detailed.py = detailed version: smooth remesh of earth, rock/dirt/sand/grass shaders chosen by a per-block \"kind\" attribute, grass blades scattered on top faces, water with foam and absorption, mist, sky lighting, cameras, GPU render (OptiX).\n\nLessons: camera must be above ground (z>1); sun_intensity ~0.3 with AgX; water remeshed from blocks stays boxy (next: build a proper flowing sheet); rock-to-dirt transitions need noise to avoid straight lines.\n\nBlender skills researched (not installed): RobLe3/cc-blender-skill (MIT, modeling rules: modifier order Mirror, Array, Solidify, Bevel, Subsurf; GEO- naming), renezander030/blender-cli (headless runner + mesh health checks). Both run agent-written Python; read before use.\n\nUPDATE (realistic rebuild): the blocky version was wrong. Jared wants REAL looking scenery that only uses his Minecraft build as a layout guide. tools\\build_real.py builds it from scratch: sculpted rock (geometry nodes displacement with strata + cracks), heightfield terrain with pond and creek, two-tier waterfall sheets snapped to the rock with ray casts, mossy boulders, grass, reeds, trees. Lessons: boolean cuts leave an empty material slot (clear materials first); Blender 5.3 does not accept modifier input keys by name, so bake parameters into the node group; keep each headless render under 10 min per call. Installed skills from cc-blender-skill: pro-workflow, lighting, cameras, rendering, materials, quality-refinement-autoloop.",
+    "category": "idea",
+    "created_at": "2026-12-23T10:46:51.9296+00:00",
+    "id": 45,
+    "is_public": true,
+    "status": "open",
+    "title": "Blender pipeline from Minecraft worlds: how it works (Dec 2026)",
+    "updated_at": "2026-12-23T12:00:49.352005+00:00"
   }
 ]
