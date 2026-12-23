@@ -358,5 +358,15 @@
     "status": "open",
     "title": "Claude + Blender for backgrounds: research (Dec 2026)",
     "updated_at": "2026-12-22T11:18:48.404703+00:00"
+  },
+  {
+    "body": "Idea: Jared builds a layout in Minecraft, Claude rebuilds it in Blender with more detail, Jared edits the Blender model, then export to Clip Studio Paint (EX on iPad).\n\nWORKS (verified in sources)\n- Mineways (Windows, v14.03, Dec 2026): reads Minecraft Java worlds up to 26.4, exports OBJ + MTL + PNG textures for Blender. Select an area with the right mouse button, File > Export for Rendering (Ctrl+R). erich.realtimerendering.com/minecraft/public/mineways/\n- jMc2Obj: Java app, world to OBJ for Blender. Latest release names Minecraft 1.21.9 (could be behind 26.x; not checked). github.com/jmc2obj/j-mc-2-obj\n- MCprep (Blender add-on): after importing the OBJ, \"Prep Materials\" fixes the block materials. v3.6.3 says Blender 2.83 to 5.2, resources up to 26.2. github.com/Moo-Ack-Productions/MCprep\n- Litematica schematics: lite2obj converts .litematic to OBJ for Blender (github.com/pinox12/lite2obj).\n- Back the other way: ObjToSchematic turns an OBJ from Blender into a Minecraft schematic/litematic (blocky). Desktop 1.0 no longer updated; the website objtoschematic.com is the main version (github.com/LucasDower/ObjToSchematic).\n\nNOT VERIFIED: Mineways/jMc2Obj behaviour with his exact version (Fabric 26.2) on his PC; Mac/Linux support of Mineways; how clean the OBJ looks in Blender 5.3; the Mineways Blender tutorial section was not read.\n\nPLAN: Jared builds a blockout in Minecraft (walls, rooms, stairs, proportions). Claude exports it (Mineways), imports in Blender, and rebuilds with detail (arches, beams, props) using scripts, keeping the layout. Jared edits the Blender file. Needs his PC connected to the session.",
+    "category": "idea",
+    "created_at": "2026-12-23T09:56:56.862884+00:00",
+    "id": 44,
+    "is_public": true,
+    "status": "open",
+    "title": "Minecraft world to Blender to Clip Studio (research, Dec 2026)",
+    "updated_at": "2026-12-23T09:56:56.862884+00:00"
   }
 ]
