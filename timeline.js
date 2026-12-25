@@ -525,7 +525,7 @@ function tlCandidate(a, selfIds) {
   }
   return { idx, group };
 }
-function sortBetween(list, idx) {
+function tlSortBetween(list, idx) {
   const prev = list[idx - 1], next = list[idx];
   const p = prev ? Number(prev.sort_order) : null, n = next ? Number(next.sort_order) : null;
   if (p === null && n === null) return 10;
@@ -656,7 +656,7 @@ function tlCreateAt(sx, sy) {
   const abs = clamp(Math.abs(c) - thick / 2, TL_MIN, 600);
   const side = c >= 0 ? 1 : -1;
   const lift = tlV() ? 110 : Math.round(side * Math.max(70, abs));
-  openEditor("timeline_events", null, { sort_order: sortBetween(list, cand.idx), chapter_id: cand.group, lift, color: "blue" });
+  openEditor("timeline_events", null, { sort_order: tlSortBetween(list, cand.idx), chapter_id: cand.group, lift, color: "blue" });
 }
 async function tlRecolor(color) {
   const s = tlSelected(); if (!s.length) return;
